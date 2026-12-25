@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>互動賀卡小舖</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="互動賀卡小舖">
+<meta property="og:description" content="選一張賀卡，寫上名字，送給重要的人">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#4d0a16;color:#fff2dc;font:17px/1.5 "LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif}
+header{padding:28px 20px 22px;text-align:center}
+h1{margin:0;font-size:clamp(32px,8vw,48px);line-height:1.1}
+p{margin:8px 0 0}
+h2{margin:0;padding:14px 24px;font-size:22px;line-height:1.3}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+a{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:center;padding:22px 24px;min-height:140px;color:inherit;text-decoration:none}
+a:hover b,a:focus-visible b{text-decoration:underline}
+a:focus-visible{outline:4px solid #fff;outline-offset:-6px}
+b{display:block;font-size:26px;line-height:1.2}
+svg{width:96px;height:96px}
+</style>
+</head>
+<body>
+<header><h1>互動賀卡小舖</h1><p>選一張，寫上名字，傳給重要的人。每張最後都藏了一個小彩蛋</p></header>
+<!--
+新增賀卡的做法（給之後製作新卡的人或 AI）：
+1. 每款賀卡是一個獨立檔案，放在同一層，檔名用小寫英文，例如 cat.html。
+2. 卡片要有：製作表單、樣式選項、預覽、LINE 傳送、複製連結、收件模式、音樂按鈕、「看其他賀卡」連結。
+3. 玩法固定為：2 到 3 個步驟 → 顯示祝福語 → 一個小彩蛋（程式裡是 scene.hints、next()、hatch()）。
+4. 分享內容編碼在網址 #c-<hex>，不需要後端。已送出的連結要能繼續使用，所以不要改舊檔名與編碼格式。
+5. 在對應的分類 <nav> 裡複製一個 <a>，改 href、背景色、圖示、名稱與說明。新分類就複製整個 <section>。
+-->
+<main>
+<section aria-labelledby="s-winter">
+<h2 id="s-winter">冬日與新年</h2>
+<nav>
+  <a href="globe.html" style="background:#a82535"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="42" r="34" fill="#3f93ab"/><path d="M17 56q31-14 62 0a34 34 0 0 1-62 0" fill="#f3fbff"/><path d="M48 18l18 36H30z" fill="#1b7a56"/><circle cx="48" cy="18" r="5" fill="#ffe08a"/><path d="M24 74h48l8 18H16z" fill="#6a321d"/></svg><span><b>聖誕水晶球</b>搖出一場雪，再把星星掛上樹頂</span></a>
+  <a href="lantern.html" style="background:#5a2f6e"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M20 14q28-12 56 0 8 34-8 66-20 8-40 0-16-32-8-66" fill="#ffab4f"/><ellipse cx="48" cy="81" rx="20" ry="5" fill="#5b2320"/><path d="M48 62q10 12 0 20-10-8 0-20" fill="#fff6c9"/></svg><span><b>新年天燈</b>點亮碼頭，再放一盞天燈</span></a>
+  <a href="window.html" style="background:#1d5f7c"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="8" y="8" width="80" height="80" fill="#0d3558"/><circle cx="58" cy="36" r="18" fill="#fff3cd"/><path d="M8 72q40-14 80 0v16H8z" fill="#eaf5fa"/><path d="M8 8h80v80H8zM48 8v80" fill="none" stroke="#c98a52" stroke-width="7"/></svg><span><b>冬夜霧窗</b>擦開窗霜，再點亮整座小鎮</span></a>
+</nav>
+</section>
+<section aria-labelledby="s-birthday">
+<h2 id="s-birthday">生日</h2>
+<nav>
+  <a href="cake.html" style="background:#ff9c8c;color:#5a1230"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="12" y="50" width="72" height="34" rx="5" fill="#fff0dc"/><path d="M12 50h72v10q-9 10-18 0-9 10-18 0-9 10-18 0-9 10-18 0z" fill="#d7365c"/><path d="M30 28h6v22h-6zM45 28h6v22h-6zM60 28h6v22h-6z" fill="#159a9c"/><path d="M33 12q7 9 0 14-7-5 0-14M48 12q7 9 0 14-7-5 0-14M63 12q7 9 0 14-7-5 0-14" fill="#ffe08a"/></svg><span><b>生日派對</b>先吹蠟燭，再拆禮物</span></a>
+  <a href="gift.html" style="background:#a9e0d6;color:#143a44"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="32" r="27" fill="#eefcff"/><g><circle cx="33" cy="42" r="8" fill="#ffd23f"/><circle cx="49" cy="47" r="8" fill="#5b8def"/><circle cx="64" cy="41" r="8" fill="#ff9f43"/><circle cx="42" cy="28" r="8" fill="#b07be0"/><circle cx="58" cy="27" r="8" fill="#ff6b6b"/></g><path d="M22 56h52l5 34H17z" fill="#e2433f"/><circle cx="48" cy="69" r="9" fill="#ffc93c"/><path d="M40 82h16v8H40z" fill="#4a2230"/></svg><span><b>生日扭蛋機</b>投幣、轉一圈，打開專屬扭蛋</span></a>
+  <a href="stars.html" style="background:#2c3f8f"><svg viewBox="0 0 96 96" aria-hidden="true"><path d="M18 74L10 30l22 22 16-34 16 34 22-22-8 44z" fill="#ffe3a040" stroke="#ffe3a0" stroke-width="4" stroke-linejoin="round"/><g fill="#fff"><circle cx="18" cy="74" r="5"/><circle cx="10" cy="30" r="5"/><circle cx="48" cy="18" r="5"/><circle cx="86" cy="30" r="5"/><circle cx="78" cy="74" r="5"/></g></svg><span><b>生日星空</b>連成一頂皇冠，再接住流星</span></a>
+</nav>
+</section>
+</main>
+</body>
+</html>

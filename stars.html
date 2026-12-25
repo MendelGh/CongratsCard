@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>生日星空賀卡</title>
+<meta name="claude:search" content="An interactive e-card in Traditional Chinese: connect the stars into a birthday crown under shooting stars. The sender types names, picks a greeting and style, then copies a personal link or sends it by LINE. Illustrated on canvas, with a music box tune.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="有一片星空送給你">
+<meta property="og:description" content="打開看看，動動手指會發生什麼事">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bar:#161b47;--ink:#fff3e6;--gold:#ffd27a;--on:#43200c}
+[data-tint="1"]{--bar:#2a1548}[data-tint="2"]{--bar:#0a2f3a}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--bar);color:var(--ink);font:16px/1.5 "LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,.btn{font:inherit;min-height:46px;border-radius:10px;border:0}
+button,.btn{cursor:pointer;padding:0 14px;color:var(--ink);background:#ffffff24;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.main,[aria-pressed=true]{background:var(--gold);color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body data-tint="0">
+<style>
+main{flex:1 0 340px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;display:block}
+</style>
+<main>
+  <canvas id="cv" role="img" aria-label="生日星空賀卡"></canvas>
+</main>
+<style>
+footer{padding:12px 16px 16px}
+footer>*{width:min(100%,600px);margin-inline:auto}
+#hint{margin:0 auto 10px;text-align:center;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 130px}
+form{display:grid;gap:10px}
+label{display:grid;gap:2px;font-size:15px}
+input,select{width:100%;padding:0 12px;font-size:17px;background:#fffaf0;color:#2b1a18;color-scheme:light}
+#line{background:#06c755;color:#04260f;font-weight:700}
+#note{margin:8px auto 0;min-height:24px;text-align:center;font-size:15px}
+#url{font-size:14px}
+#more{display:flex;align-items:center;justify-content:center;gap:12px}
+#home{padding:9px 12px;color:var(--gold);font-size:15px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:end;gap:6px}
+legend{font-size:15px;padding:0}
+fieldset label{flex:1 1 auto;height:46px;border-radius:10px;cursor:pointer;place-items:center;align-content:center;border:2px solid #ffffff52;white-space:nowrap}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+fieldset label:has(:checked){border:3px solid var(--gold);font-weight:700}
+fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
+</style>
+<footer>
+  <section id="open" hidden aria-label="收到的賀卡">
+    <p id="hint" aria-live="polite"></p>
+    <div class="row">
+      <button id="skip">直接看驚喜</button>
+      <button id="make" class="main">我也要做一張</button>
+    </div>
+  </section>
+  <form id="form">
+    <div class="row">
+      <label for="to">壽星名字<input id="to" maxlength="8" autocomplete="off" placeholder="例如：小安"></label>
+      <label for="from">你的名字<input id="from" maxlength="10" autocomplete="off" placeholder="讓對方知道是誰"></label>
+    </div>
+    <div class="row">
+      <label for="pick">祝福語<select id="pick">
+        <option>生日快樂</option><option>願你天天都有好事發生</option><option>又長大一歲，還是一樣可愛</option><option>祝你健康平安，笑口常開</option><option value="">自己寫</option>
+      </select></label>
+      <fieldset><legend>夜色</legend>
+        <label for="c0" style="background:#2c3f8f"><input type="radio" name="tint" id="c0" value="0" checked>深藍</label>
+        <label for="c1" style="background:#5a2f8f"><input type="radio" name="tint" id="c1" value="1">暮紫</label>
+        <label for="c2" style="background:#0f5a68"><input type="radio" name="tint" id="c2" value="2">墨綠</label>
+      </fieldset>
+    </div>
+    <label for="own" id="ownbox" hidden>你想說的話（16 字內）<input id="own" maxlength="16" autocomplete="off"></label>
+    <div class="row">
+      <a id="line" class="btn" target="_blank" rel="noopener" href="https://line.me/">用 LINE 傳送</a>
+      <button type="button" id="copy" class="main">複製連結</button>
+      <button type="button" id="see">預覽</button>
+    </div>
+    <input id="url" readonly hidden aria-label="賀卡連結">
+  </form>
+  <p id="note" role="status"></p>
+  <div id="more"><button id="music">播放音樂</button><a id="home" href="index.html">看其他賀卡</a></div>
+</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('cv'), c=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TAU=Math.PI*2, R=(a=1,b=0)=>b+Math.random()*(a-b), mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>1-Math.pow(1-clamp(t),3);
+const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f]/g,'').trim()].slice(0,n).join('');
+const FONT='"LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif';
+const NEED_TO=true, DEF='生日快樂';
+let scene, card={to:'',from:'',msg:DEF,tint:0}, mode='make', done=false, age=0, down=false;
+let stage=0, sAge=0, egg=false, eAge=0, timer=0;   // 第幾步、該步經過秒數、彩蛋
+let W=1,H=1,S=1,dpr=1,hw=200,vh=540,T=0;   // 原點在底部中央，y 往上為負
+const who=()=>card.to||(NEED_TO?'壽星':card.from||'名字');
+
+/* ---------- 連結：內容編成 #c-<hex>（收件人、寄件人、祝福語、樣式），不需要後端 ---------- */
+const encode=k=>'c-'+[...new TextEncoder().encode([k.to,k.from,k.msg,k.tint].join('\n'))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const decode=h=>{
+  const m=/^#?[cg]-((?:[0-9a-f]{2}){3,300})$/.exec(h);if(!m)return null;
+  try{let [t,f,g,k]=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(m[1].match(/../g),x=>parseInt(x,16))).split('\n');if(/^#?g/.test(h))[t,f]=[f,t];   // 舊版水晶球連結寄件人在前
+    return{to:cut(t,10)||(NEED_TO?'你':''),from:cut(f,10)||'朋友',msg:cut(g,16)||DEF,tint:[0,1,2].includes(+k)?+k:0}}catch{return null}
+};
+const link=()=>location.href.split(/[?#]/)[0]+'#'+encode(card);
+
+/* ---------- 繪圖工具 ---------- */
+const grad=(y0,y1,...cs)=>{const g=c.createLinearGradient(0,y0,0,y1);cs.forEach((k,i)=>g.addColorStop(i/(cs.length-1),k));return g};
+const rect=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
+const round=(x,y,w,h,q,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,q);c.fill()};
+const oval=(x,y,rx,ry,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()};
+const poly=(f,...p)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()};
+const glow=(x,y,r,rgb,a)=>{if(a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+const text=(s,x,y,size,col,max=370)=>{c.textAlign='center';c.textBaseline='middle';c.font=`700 ${size}px ${FONT}`;const w=c.measureText(s).width;if(w>max)c.font=`700 ${size*max/w}px ${FONT}`;c.fillStyle=col;c.fillText(s,x,y)};
+const stars=Array.from({length:90},()=>({x:R(1,-1),y:R(),r:R(1.3,.4),p:R(TAU)}));
+const sky=a=>{stars.forEach(s=>{c.globalAlpha=a*(still?.8:.55+.45*Math.sin(T*1.5+s.p));oval(s.x*hw,-vh+s.y*vh*.55,s.r,s.r,'#fff')});c.globalAlpha=1};
+const hills=(base,amp,len,off,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(-hw,0);for(let x=-hw;x<=hw+8;x+=8)c.lineTo(x,base-amp*(Math.sin(x/len+off)+.5*Math.sin(x/len*2.3+off*3)));c.lineTo(hw+8,0);c.fill()};
+const title=(col,sub)=>{
+  const t=mode==='make'?1:done?clamp((age-.4)/1):0,y=-vh+38;
+  if(t<1){c.globalAlpha=1-t;text(`${card.from} 送你一片星空`,0,y+6,28,col)}
+  c.globalAlpha=t;text(card.msg,0,y+2,44,col);text(`${card.from||'你的名字'} 祝福你`,0,y+42,20,sub);c.globalAlpha=1;
+};
+/* 彩紙 */
+let bits=[];const PAPER=['#ff6b6b','#ffd93d','#4ecdc4','#ffffff','#ff9f43','#5b8def'];
+const burst=(x,y,n,up)=>{if(!still)for(let i=0;i<n;i++)bits.push({x,y,vx:R(230,-230),vy:-R(up,up*.35),a:R(TAU),w:R(9,5),k:PAPER[i%6],t:0})};
+const paper=dt=>{bits=bits.filter(b=>{b.t+=dt;b.vy+=330*dt;b.vx*=Math.exp(-dt*1.2);b.vy=Math.min(b.vy,95);b.x+=(b.vx+Math.sin(T*4+b.a)*24)*dt;b.y+=b.vy*dt;b.a+=dt*4;return b.y<10});
+  for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.a);c.scale(1,Math.cos(b.t*6+b.a));rect(-b.w/2,-3,b.w,6,b.k);c.restore()}};
+const showHint=()=>{$('hint').textContent=`${stage+1}／${scene.hints.length}　${scene.hints[stage]}`};
+/* 流程：每一步完成呼叫 next()，最後一步完成顯示祝福語，之後 hatch() 觸發彩蛋 */
+const next=()=>{if(done)return;if(stage<scene.hints.length-1){stage++;sAge=0;showHint()}else finish()};
+const finish=()=>{if(done)return;done=true;age=still?99:0;scene.win?.();$('hint').textContent=`${who()}，${card.msg}`;$('skip').textContent='再玩一次';clearTimeout(timer);timer=setTimeout(()=>{$('hint').textContent='小彩蛋：'+scene.after},3500)};
+const hatch=()=>{if(egg)return;egg=true;eAge=still?9:0;clearTimeout(timer);$('hint').textContent=scene.egg;burst(-hw*.7,-90,34,480);burst(hw*.7,-90,34,480)};
+/* 彩蛋角色與愛心 */
+const R0=i=>Math.sin(i*12.99)*.9;
+const heart=(x,y,s,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x,y+s);c.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4);c.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s);c.fill()};
+const critter=(x,y,k,fur,pale,kind,hat)=>{c.save();c.translate(x,y);c.scale(k,k);
+  if(kind==='cat')for(const d of[-1,1]){poly(fur,[d*25,-4],[d*22,-34],[d*4,-20]);poly(pale,[d*20,-11],[d*19,-26],[d*9,-18])}else for(const d of[-1,1]){oval(d*19,-17,9,9,fur);oval(d*19,-17,5,5,pale)}
+  oval(0,0,28,23,fur);oval(0,8,12,8.5,pale);const b=!still&&T%3.4<.13;
+  for(const d of[-1,1]){if(b)rect(d*11-4,-2,8,2,'#2a1a20');else{oval(d*11,-2,4.6,5.2,'#fff');oval(d*11,-1.5,3.4,4.3,'#2a1a20');oval(d*11+1.2,-3,1.2,1.2,'#fff')}oval(d*19,7,4.5,3,'#ff8f8f90')}
+  oval(0,4.5,3,2.2,'#2a1a20');c.strokeStyle='#2a1a20';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.arc(-3.2,7.5,3.2,.2,2.7);c.moveTo(6.3,8.2);c.arc(3.2,7.5,3.2,.2,2.7);c.stroke();
+  if(hat!=='none'){poly('#e4405f',[-11,-20],[0,-48],[11,-20]);poly('#ffd23f',[-8,-28],[-5.5,-34.5],[7,-28.5],[8.6,-26]);oval(0,-48,4,4,'#fff')}
+  c.restore()};
+
+/* ---------- 連星星：依序劃過，連成皇冠 ---------- */
+{
+const FL=[{s:['#101a4a','#2c3f8f','#5f7fc4','#f3b6a0'],h:['#6c6aa8','#3f4688','#1d2455']},{s:['#1d0f45','#5a2f8f','#b86bb5','#ffc0a0'],h:['#8a5f9f','#57357a','#2c1a4d']},{s:['#062b3a','#0f5a68','#3fa596','#f3e0a8'],h:['#3f8a86','#1f5a62','#0f3540']}];
+const P=[[-88,44],[-106,-34],[-54,8],[0,-62],[54,8],[106,-34],[88,44]];
+let got=0,knock=0,shk=0,at=0,px=0,py=0,mx=0,my=0,sh=[];
+const sky=Array.from({length:150},()=>({x:R(1,-1),y:R(.72),r:R(1.5,.4),p:R(TAU)}));
+const cy=()=>-Math.min(355,vh-165), hit=(x,y)=>{if(stage||done)return;const q=P[at%7];if(Math.hypot(x-q[0],y-cy()-q[1])<27){at++;if(at>7)next()}};
+const meteor=()=>{const q=still?.5:(sAge%4.2)/3.6;return{q,x:mix(hw*.95,-hw*.95,q),y:mix(-vh+105,-vh*.42,q)}};
+const spark=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?r*.32:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()};
+scene={hints:['從發亮的星星開始，一顆顆連起來','流星來了，點一下接住它'],after:'敲敲帳篷，看看誰在裡面',egg:'小熊帶著蛋糕來了',
+  reset(){at=knock=shk=0;sh=[]},
+  skip(){at=8},
+  tap(x,y){if(Math.abs(x-93)<62&&y>-130){shk=1;if(++knock>=3)hatch()}else burst(x,y,14,240)},
+  press(x,y){if(stage){const m=meteor();if(Math.hypot(x-m.x,y-m.y)<54){burst(m.x,m.y,46,330);next()}return}px=mx=x;py=my=y;hit(x,y)},
+  move(x,y){const n=Math.ceil(Math.hypot(x-px,y-py)/12)||1;for(let i=1;i<=n;i++)hit(mix(px,x,i/n),mix(py,y,i/n));px=mx=x;py=my=y},
+  win(){sh=Array.from({length:14},(_,i)=>({x:R(1.1,-.3),y:R(.4),d:i*.45+R(.3)}))},
+  step(dt){shk*=Math.exp(-dt*5)},
+  draw(){
+    const F=FL[card.tint];
+    rect(-hw,-vh,hw*2,vh,grad(-vh,-60,...F.s));
+    c.save();c.translate(hw*.2,-vh*.62);c.rotate(-.6);c.scale(1,.28);glow(0,0,vh*.62,'190,200,255',.3);c.restore();
+    sky.forEach(s=>{c.globalAlpha=still?.8:.55+.45*Math.sin(T*1.6+s.p);oval(s.x*hw,-vh+s.y*vh,s.r,s.r,'#fff')});c.globalAlpha=1;
+    if(done&&!still)sh.forEach(s=>{const q=((age-s.d)%6.5)/1.1;if(age<s.d||q>1)return;const x=s.x*hw-q*170,y=-vh+s.y*vh+q*100;c.globalAlpha=Math.sin(q*Math.PI);const g=c.createLinearGradient(x,y,x+62,y-36);g.addColorStop(0,'#fff');g.addColorStop(1,'#ffffff00');c.strokeStyle=g;c.lineWidth=2.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+62,y-36);c.stroke();c.globalAlpha=1});
+    /* 山丘、帳篷與兩個看星星的人 */
+    const hill=(b,a,l,o,k)=>{c.fillStyle=k;c.beginPath();c.moveTo(-hw,0);for(let x=-hw;x<=hw+8;x+=8)c.lineTo(x,b-a*Math.sin(x/l+o));c.lineTo(hw+8,0);c.fill()};
+    hill(-112,20,95,1,F.h[0]);hill(-84,15,70,3.6,F.h[1]);hill(-52,9,130,.4,F.h[2]);
+    glow(92,-66,85,'255,196,110',.55);c.save();c.translate(93,-46);c.transform(1,0,Math.sin(T*34)*shk*.09,1,0,0);c.translate(-93,46);poly('#f0a04b',[46,-44],[94,-112],[140,-46]);poly('#c9713a',[94,-112],[140,-46],[116,-45]);poly('#ffe6a6',[78,-45],[94,-108],[104,-45]);if(egg)poly('#7a3a1c',[68,-45],[94,-106],[116,-45]);c.restore();if(egg){const q=ease(eAge/.8);c.save();c.beginPath();c.rect(20,-vh,160,vh-34);c.clip();c.translate(0,(1-q)*64);round(74,-66,40,40,[16,16,6,6],'#a86b42');oval(94,-46,12,15,'#e8c29a');critter(94,-84,.86,'#a86b42','#e8c29a','bear');round(80,-51,28,15,4,'#fff0dc');rect(80,-51,28,5,'#ff8fab');rect(93,-61,2.5,10,'#4ecdc4');oval(94,-64,2.6,4.5,'#ffd23f');c.restore()}
+    for(const [x,k,h] of[[-74,'#e4576b',0],[-42,'#3fb8af',3]]){c.fillStyle=k;c.beginPath();c.roundRect(x-12,-86+h,24,42,[12,12,5,5]);c.fill();oval(x,-97+h,11,11,'#f6cfae');c.fillStyle=h?'#4a2a20':'#2a1c30';c.beginPath();c.arc(x,-99+h,12,Math.PI*.95,TAU+.15);c.fill();poly('#ffd23f',[x-7,-108+h],[x,-127+h],[x+7,-108+h])}
+    /* 皇冠星座 */
+    const Y=cy(),cr=done||stage>0,ca=done?age:sAge;c.save();c.translate(0,Y);const g=done?1:.5;c.lineCap=c.lineJoin='round';
+    if(cr){c.fillStyle=`rgba(255,214,120,${.24*clamp(done?1:ca)})`;c.beginPath();P.forEach(q=>c.lineTo(...q));c.closePath();c.fill();glow(0,0,170,'255,220,140',.32*clamp(done?1:ca))}
+    if(at>0){c.strokeStyle='#ffe3a0';c.lineWidth=cr?4:3;c.beginPath();for(let i=0;i<Math.min(at,8);i++)c.lineTo(...P[i%7]);if(!cr&&down)c.lineTo(mx,my-Y);c.stroke()}
+    P.forEach((q,i)=>{const on=i<at,nx=!cr&&i===at%7;if(on)glow(q[0],q[1],26,'255,225,150',.7);if(nx){const w=still?.5:(T*.9)%1;c.globalAlpha=1-w;c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(q[0],q[1],10+w*18,0,TAU);c.stroke();c.globalAlpha=1}spark(q[0],q[1],on||nx?14:9,on?'#ffe9a8':'#fff')});
+    c.restore();
+    if(done){c.globalAlpha=clamp(age-.3);text(who(),0,Y+92,54,'#fff1c4',300);c.globalAlpha=1}
+    if(stage&&!done){const m=meteor();if(m.q<=1){const g=c.createLinearGradient(m.x,m.y,m.x+120,m.y-70);g.addColorStop(0,'#fff6d0');g.addColorStop(1,'#fff6d000');c.strokeStyle=g;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(m.x,m.y);c.lineTo(m.x+120,m.y-70);c.stroke();glow(m.x,m.y,44,'255,236,170',.9);spark(m.x,m.y,20,'#fff')}}
+    title('#fff1cf','#e6ebff');
+  }};
+}
+
+/* ---------- 音樂盒：生日歌旋律（公有領域） ---------- */
+let ac=null,again=0;
+const TUNE=[[67,0.75],[67,0.25],[69,1],[67,1],[72,1],[71,2],[67,0.75],[67,0.25],[69,1],[67,1],[74,1],[72,2],[67,0.75],[67,0.25],[79,1],[76,1],[72,1],[71,1],[69,2],[77,0.75],[77,0.25],[76,1],[72,1],[74,1],[72,3]];
+const bell=(n,t,v)=>{for(const [m,g] of[[1,1],[3.01,.22]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=440*2**((n-69)/12)*m;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v*g,t+.006);a.gain.exponentialRampToValueAtTime(.0001,t+1.5);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+1.6)}};
+const play=()=>{let t=ac.currentTime+.1;TUNE.forEach(([n,d])=>{bell(n+12,t,.13);t+=d*0.5});again=setTimeout(play,(t-ac.currentTime+1.2)*1000)};
+$('music').onclick=()=>{
+  if(ac){clearTimeout(again);ac.close();ac=null}else{try{ac=new(window.AudioContext||webkitAudioContext)();ac.resume();play()}catch{ac=null;$('note').textContent='這個瀏覽器無法播放音樂'}}
+  $('music').textContent=ac?'停止音樂':'播放音樂';
+};
+
+/* ---------- 製作與收件兩種模式 ---------- */
+const setMode=m=>{
+  mode=m;$('open').hidden=m!=='open';$('form').hidden=m!=='make';$('note').textContent='';document.body.dataset.tint=card.tint;
+  done=false;age=0;down=false;bits=[];stage=0;sAge=0;egg=false;eAge=0;clearTimeout(timer);scene.reset();
+  if(m==='open'){$('skip').textContent='直接看驚喜';showHint()}else{scene.skip();stage=scene.hints.length-1;done=true;age=99}
+};
+const fonts=()=>document.fonts?.load('700 40px "LXGW WenKai TC"',who()+who().toUpperCase()+card.from+card.msg+'送你一片星空祝福你的名字壽星').then(()=>scene.fonts?.()).catch(()=>{});
+const read=()=>{
+  const own=$('pick').value==='';$('ownbox').hidden=!own;
+  card={to:cut($('to').value,8),from:cut($('from').value,10),msg:own?cut($('own').value,16)||DEF:$('pick').value,tint:+document.querySelector('[name=tint]:checked').value};
+  document.body.dataset.tint=card.tint;
+  $('url').hidden=true;$('note').textContent='';
+  $('line').href='https://line.me/R/share?text='+encodeURIComponent(`${card.to?card.to+'，':''}${card.from}送你一片星空\n${link()}`);fonts();
+};
+const named=()=>{const i=NEED_TO&&!card.to?'to':!card.from?'from':'';if(!i)return true;$('note').textContent=i==='to'?'先填壽星的名字':'填上你的名字，對方才知道是誰送的';$(i).focus();return false};
+$('form').addEventListener('input',read);$('form').addEventListener('submit',x=>x.preventDefault());
+$('line').addEventListener('click',x=>{if(!named())x.preventDefault()});
+$('copy').onclick=async()=>{if(!named())return;const u=link();try{await navigator.clipboard.writeText(u);$('note').textContent='已複製，貼給朋友就可以了'}catch{$('url').hidden=false;$('url').value=u;$('url').select();$('note').textContent='無法自動複製，請長按上面的連結複製'}};
+$('see').onclick=()=>{if(named())setMode('open')};
+$('make').onclick=()=>{read();setMode('make')};
+$('skip').onclick=()=>{if(done)setMode('open');else{scene.skip();stage=scene.hints.length-1;sAge=9;finish()}};
+
+const at=q=>{const b=cv.getBoundingClientRect();return[(q.clientX-b.left-W/2)/S,(q.clientY-b.top-H)/S]};
+cv.addEventListener('pointerdown',q=>{down=true;try{cv.setPointerCapture(q.pointerId)}catch{}if(!done)scene.press(...at(q));else if(mode==='open')scene.tap(...at(q))});
+cv.addEventListener('pointermove',q=>{if(down&&(!done||scene.always))scene.move(...at(q))});
+for(const k of['pointerup','pointercancel'])cv.addEventListener(k,()=>down=false);
+cv.addEventListener('contextmenu',q=>q.preventDefault());
+
+const size=()=>{W=cv.clientWidth||1;H=cv.clientHeight||1;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/400,H/540);hw=W/2/S;vh=H/S;scene?.resize?.()};
+let last=0;
+const loop=now=>{const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!still)T+=dt;sAge+=dt;if(done)age+=dt;if(egg)eAge+=dt;scene.step(dt);c.setTransform(S*dpr,0,0,S*dpr,cv.width/2,cv.height);scene.draw();paper(dt);requestAnimationFrame(loop)};
+const route=()=>{const k=decode(location.hash);if(k){card=k;fonts();setMode('open')}else{read();setMode('make')}};
+addEventListener('hashchange',route);
+const start=d=>{
+  if(d?.f){for(const i of['to','from','own','pick'])$(i).value=d.f[i]??'';$('c'+(d.f.tint||0)).checked=true}
+  route();if(d?.mode==='make'){read();setMode('make')}
+  const ro=new ResizeObserver(size);ro.observe(cv);size();requestAnimationFrame(loop);
+};
+window.claude?.hot?.snapshot?.(()=>({mode,f:{tint:card.tint,to:$('to').value,from:$('from').value,own:$('own').value,pick:$('pick').value}}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
