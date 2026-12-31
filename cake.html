@@ -19,6 +19,7 @@ button,.btn{cursor:pointer;padding:0 14px;color:var(--ink);background:#ffffff24;
 .main,[aria-pressed=true]{background:var(--gold);color:var(--on);font-weight:700}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
+#mark{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:9;font:700 13px/1.3 Arial,sans-serif;color:#fff;opacity:.8;text-shadow:0 1px 3px #000c;pointer-events:none;user-select:none}
 </style>
 </head>
 <body data-tint="0">
@@ -30,7 +31,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
   <canvas id="cv" role="img" aria-label="生日派對賀卡"></canvas>
 </main>
 <style>
-footer{padding:12px 16px 16px}
+footer{padding:12px 16px 30px}
 footer>*{width:min(100%,600px);margin-inline:auto}
 #hint{margin:0 auto 10px;text-align:center;font-size:18px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
@@ -41,6 +42,7 @@ input,select{width:100%;padding:0 12px;font-size:17px;background:#fffaf0;color:#
 #line{background:#06c755;color:#04260f;font-weight:700}
 #note{margin:8px auto 0;min-height:24px;text-align:center;font-size:15px}
 #url{font-size:14px}
+#lockmsg{margin:0;min-height:46px;display:grid;place-items:center;font-size:15px;text-align:center}
 #more{display:flex;align-items:center;justify-content:center;gap:12px}
 #home{padding:9px 12px;color:var(--gold);font-size:15px}
 fieldset{border:0;margin:0;padding:0;display:flex;align-items:end;gap:6px}
@@ -53,7 +55,12 @@ fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
 <footer>
   <section id="open" hidden aria-label="收到的賀卡">
     <p id="hint" aria-live="polite"></p>
-    <div class="row">
+    <div class="row" id="locked" hidden>
+      <p id="lockmsg">看到最後，會出現更多選項</p>
+      <button id="help" hidden>幫我完成這一步</button>
+      <button id="back" hidden>回到編輯</button>
+    </div>
+    <div class="row" id="acts">
       <button id="skip">直接看驚喜</button>
       <button id="make" class="main">我也要做一張</button>
     </div>
@@ -61,7 +68,7 @@ fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
   <form id="form">
     <div class="row">
       <label for="to">壽星名字<input id="to" maxlength="8" autocomplete="off" placeholder="例如：小安"></label>
-      <label for="from">你的名字<input id="from" maxlength="10" autocomplete="off" placeholder="讓對方知道是誰"></label>
+      <label for="from">你的名字<input id="from" value="老闆" maxlength="10" autocomplete="off" placeholder="讓對方知道是誰"></label>
     </div>
     <div class="row">
       <label for="pick">祝福語<select id="pick">
@@ -84,6 +91,7 @@ fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
   <p id="note" role="status"></p>
   <div id="more"><button id="music">播放音樂</button><a id="home" href="index.html">看其他賀卡</a></div>
 </footer>
+<div id="mark">@2026 Mendel</div>
 
 <script>
 {
@@ -92,6 +100,11 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TAU=Math.PI*2, R=(a=1,b=0)=>b+Math.random()*(a-b), mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>1-Math.pow(1-clamp(t),3);
 const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f]/g,'').trim()].slice(0,n).join('');
 const FONT='"LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif';
+/* LOCK：收件人看到祝福語之前，不顯示跳過、製作與回首頁 */
+const LOCK=false;
+let preview=false, seenAll=false;
+const gate=()=>{const k=LOCK&&mode==='open'&&!seenAll;$('acts').hidden=k;$('locked').hidden=!k;$('help').hidden=true;$('back').hidden=!preview;$('home').style.visibility=k?'hidden':''};
+const unlock=()=>{if(!seenAll){seenAll=true;gate()}};
 const NEED_TO=true, DEF='生日快樂';
 let scene, card={to:'',from:'',msg:DEF,tint:0}, mode='make', done=false, age=0, down=false;
 let stage=0, sAge=0, egg=false, eAge=0, timer=0;   // 第幾步、該步經過秒數、彩蛋
@@ -130,14 +143,14 @@ const paper=dt=>{bits=bits.filter(b=>{b.t+=dt;b.vy+=330*dt;b.vx*=Math.exp(-dt*1.
   for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.a);c.scale(1,Math.cos(b.t*6+b.a));rect(-b.w/2,-3,b.w,6,b.k);c.restore()}};
 const showHint=()=>{$('hint').textContent=`${stage+1}／${scene.hints.length}　${scene.hints[stage]}`};
 /* 流程：每一步完成呼叫 next()，最後一步完成顯示祝福語，之後 hatch() 觸發彩蛋 */
-const next=()=>{if(done)return;if(stage<scene.hints.length-1){stage++;sAge=0;showHint()}else finish()};
-const finish=()=>{if(done)return;done=true;age=still?99:0;scene.win?.();$('hint').textContent=`${who()}，${card.msg}`;$('skip').textContent='再玩一次';clearTimeout(timer);timer=setTimeout(()=>{$('hint').textContent='小彩蛋：'+scene.after},3500)};
-const hatch=()=>{if(egg)return;egg=true;eAge=still?9:0;clearTimeout(timer);$('hint').textContent=scene.egg;burst(-hw*.7,-90,34,480);burst(hw*.7,-90,34,480)};
+const next=()=>{if(done)return;if(stage<scene.hints.length-1){stage++;sAge=0;showHint();$('help').hidden=true}else finish()};
+const finish=()=>{if(done)return;done=true;age=still?99:0;scene.win?.();$('hint').textContent=`${who()}，${card.msg}`;$('skip').textContent='再玩一次';clearTimeout(timer);timer=setTimeout(()=>{$('hint').textContent='小彩蛋：'+scene.after;unlock()},3500)};
+const hatch=()=>{if(egg)return;egg=true;unlock();eAge=still?9:0;clearTimeout(timer);$('hint').textContent=scene.egg;burst(-hw*.7,-90,34,480);burst(hw*.7,-90,34,480)};
 /* 彩蛋角色與愛心 */
 const R0=i=>Math.sin(i*12.99)*.9;
 const heart=(x,y,s,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x,y+s);c.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4);c.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s);c.fill()};
 const critter=(x,y,k,fur,pale,kind,hat)=>{c.save();c.translate(x,y);c.scale(k,k);
-  if(kind==='cat')for(const d of[-1,1]){poly(fur,[d*25,-4],[d*22,-34],[d*4,-20]);poly(pale,[d*20,-11],[d*19,-26],[d*9,-18])}else for(const d of[-1,1]){oval(d*19,-17,9,9,fur);oval(d*19,-17,5,5,pale)}
+  if(kind==='cat')for(const d of[-1,1]){poly(fur,[d*25,-4],[d*22,-34],[d*4,-20]);poly(pale,[d*20,-11],[d*19,-26],[d*9,-18])}else if(kind==='bunny')for(const d of[-1,1]){c.save();c.translate(d*17,-16);c.rotate(d*.3);oval(0,-19,8,24,fur);oval(0,-18,4,17,pale);c.restore()}else for(const d of[-1,1]){oval(d*19,-17,9,9,fur);oval(d*19,-17,5,5,pale)}
   oval(0,0,28,23,fur);oval(0,8,12,8.5,pale);const b=!still&&T%3.4<.13;
   for(const d of[-1,1]){if(b)rect(d*11-4,-2,8,2,'#2a1a20');else{oval(d*11,-2,4.6,5.2,'#fff');oval(d*11,-1.5,3.4,4.3,'#2a1a20');oval(d*11+1.2,-3,1.2,1.2,'#fff')}oval(d*19,7,4.5,3,'#ff8f8f90')}
   oval(0,4.5,3,2.2,'#2a1a20');c.strokeStyle='#2a1a20';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.arc(-3.2,7.5,3.2,.2,2.7);c.moveTo(6.3,8.2);c.arc(3.2,7.5,3.2,.2,2.7);c.stroke();
@@ -268,7 +281,7 @@ $('music').onclick=()=>{
 const setMode=m=>{
   mode=m;$('open').hidden=m!=='open';$('form').hidden=m!=='make';$('note').textContent='';document.body.dataset.tint=card.tint;
   done=false;age=0;down=false;bits=[];stage=0;sAge=0;egg=false;eAge=0;clearTimeout(timer);scene.reset();
-  if(m==='open'){$('skip').textContent='直接看驚喜';showHint()}else{scene.skip();stage=scene.hints.length-1;done=true;age=99}
+  if(m==='open'){$('skip').textContent='直接看驚喜';showHint();gate()}else{gate();scene.skip();stage=scene.hints.length-1;done=true;age=99}
 };
 const fonts=()=>document.fonts?.load('700 40px "LXGW WenKai TC"',who()+who().toUpperCase()+card.from+card.msg+'送你一份生日驚喜祝福你的名字壽星').then(()=>scene.fonts?.()).catch(()=>{});
 const read=()=>{
@@ -282,7 +295,9 @@ const named=()=>{const i=NEED_TO&&!card.to?'to':!card.from?'from':'';if(!i)retur
 $('form').addEventListener('input',read);$('form').addEventListener('submit',x=>x.preventDefault());
 $('line').addEventListener('click',x=>{if(!named())x.preventDefault()});
 $('copy').onclick=async()=>{if(!named())return;const u=link();try{await navigator.clipboard.writeText(u);$('note').textContent='已複製，貼給朋友就可以了'}catch{$('url').hidden=false;$('url').value=u;$('url').select();$('note').textContent='無法自動複製，請長按上面的連結複製'}};
-$('see').onclick=()=>{if(named())setMode('open')};
+$('see').onclick=()=>{if(named()){preview=true;seenAll=false;setMode('open')}};
+$('back').onclick=()=>{read();setMode('make')};
+$('help').onclick=()=>scene.auto?.();
 $('make').onclick=()=>{read();setMode('make')};
 $('skip').onclick=()=>{if(done)setMode('open');else{scene.skip();stage=scene.hints.length-1;sAge=9;finish()}};
 
@@ -294,8 +309,8 @@ cv.addEventListener('contextmenu',q=>q.preventDefault());
 
 const size=()=>{W=cv.clientWidth||1;H=cv.clientHeight||1;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/400,H/540);hw=W/2/S;vh=H/S;scene?.resize?.()};
 let last=0;
-const loop=now=>{const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!still)T+=dt;sAge+=dt;if(done)age+=dt;if(egg)eAge+=dt;scene.step(dt);c.setTransform(S*dpr,0,0,S*dpr,cv.width/2,cv.height);scene.draw();paper(dt);requestAnimationFrame(loop)};
-const route=()=>{const k=decode(location.hash);if(k){card=k;fonts();setMode('open')}else{read();setMode('make')}};
+const loop=now=>{const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!still)T+=dt;sAge+=dt;if(LOCK&&mode==='open'&&!done&&!seenAll&&sAge>20&&$('help').hidden)$('help').hidden=false;if(done)age+=dt;if(egg)eAge+=dt;scene.step(dt);c.setTransform(S*dpr,0,0,S*dpr,cv.width/2,cv.height);scene.draw();paper(dt);requestAnimationFrame(loop)};
+const route=()=>{const k=decode(location.hash);if(k){$('from').value='';card=k;preview=false;seenAll=false;fonts();setMode('open')}else{read();setMode('make')}};
 addEventListener('hashchange',route);
 const start=d=>{
   if(d?.f){for(const i of['to','from','own','pick'])$(i).value=d.f[i]??'';$('c'+(d.f.tint||0)).checked=true}

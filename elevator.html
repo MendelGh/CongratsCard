@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>跨年末班電梯</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta property="og:title" content="有人幫你留了一張上樓的票">
+<meta property="og:description" content="2026 → 2027 末班電梯，駕駛員正在等你">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fff3df;--gold:#f4bd58;--on:#3a1c0c;--bar:#10312f}
+[data-tint="1"]{--bar:#35101f}[data-tint="2"]{--bar:#121f40}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bar);color:var(--ink);font:500 16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,.btn{font:inherit;min-height:46px;border-radius:12px;border:0}
+button,.btn{cursor:pointer;padding:0 16px;color:var(--ink);background:#ffffff26;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.main{background:var(--gold);color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#mark{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));z-index:9;font:700 13px/1.3 Arial,sans-serif;color:#fff;opacity:.8;text-shadow:0 1px 3px #000c;pointer-events:none;user-select:none}
+/* 舞台 */
+#stage{position:relative;overflow:hidden;background:#0b1a1c}
+.open #stage{height:100dvh}.make #stage{height:max(330px,calc(100dvh - 372px))}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 52%,#0009 115%)}
+#ui{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
+#ui>*{pointer-events:auto}
+#top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+#top button{pointer-events:auto;background:#0b1a1cb8;font-size:14px;min-height:44px}
+#line{width:min(100%,520px);min-height:76px;padding:12px 18px;border-radius:18px;background:#0b1417d9;border:1.5px solid #f4bd5866;font-size:20px;font-weight:700;display:grid;place-items:center;text-align:center;text-wrap:balance;cursor:pointer}
+#acts{width:min(100%,520px);min-height:84px;padding-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+#acts button,#acts a{flex:1 1 130px}
+#go{min-height:68px;font-size:22px;border-radius:34px;background:linear-gradient(#ffd98a,#e59b33);color:var(--on);font-weight:900;box-shadow:0 6px 0 #9a5a17,0 14px 26px #0007;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#go:active{transform:translateY(5px);box-shadow:0 1px 0 #9a5a17}
+#tip{margin:0;font-size:17px;text-align:center}
+#ui.end{background:linear-gradient(#0000 60%,#1a1034d9 80%,#140c2b)}
+#tip{background:#0b1417d9;padding:6px 16px;border-radius:20px}
+#ui.end #acts button:not(.main),#ui.end #acts a{background:#ffffff33}
+#num{position:absolute;top:15%;left:0;right:0;text-align:center;font-size:min(42vw,220px);line-height:1;font-weight:900;color:#ffe0a0;text-shadow:0 3px 0 #e6a13c,0 6px 0 #c67d22,0 9px 0 #a05f16,0 18px 30px #000a;pointer-events:none}
+#num.hit{animation:hit .35s cubic-bezier(.2,1.6,.4,1)}@keyframes hit{from{transform:scale(1.6);opacity:.4}}
+/* 開場與祝福 */
+#cover{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:24px 24px max(44px,env(safe-area-inset-bottom));background:linear-gradient(#0000 30%,#071214f2 72%);text-align:center}
+#cover h1{margin:0;font-size:clamp(34px,10vw,50px);line-height:1.1;font-weight:900}
+#cover p{margin:0;font-size:19px}
+#cover button{min-height:64px;width:min(100%,340px);font-size:21px;border-radius:32px}
+#wish{width:min(100%,520px);padding:18px 20px;border-radius:20px;background:#fff5e2;color:#3a1c0c;text-align:center;box-shadow:0 14px 34px #0008;animation:up .7s cubic-bezier(.2,1.3,.4,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}
+#wish b{display:block;font-size:clamp(25px,7.6vw,36px);line-height:1.25;font-weight:900;text-wrap:balance}
+#wish span{font-size:17px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* 製作表單 */
+body.open form{display:none}
+form{display:grid;gap:10px;width:min(100% - 32px,600px);margin:12px auto 0}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row>*{flex:1 1 130px}
+label{display:grid;gap:2px;font-size:15px}
+input,select{width:100%;padding:0 12px;font-size:17px;background:#fffaf0;color:#2b1a18;color-scheme:light}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:end;gap:6px}legend{font-size:15px;padding:0}
+fieldset label{flex:1 1 auto;height:46px;border-radius:12px;cursor:pointer;place-items:center;align-content:center;border:2px solid #ffffff52;white-space:nowrap}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+fieldset label:has(:checked){border:3px solid var(--gold);font-weight:700}fieldset label:has(:focus-visible){outline:3px solid #fff}
+#send{background:#06c755;color:#04260f;font-weight:700}
+#foot{display:flex;align-items:center;justify-content:center;gap:14px;min-height:46px;font-size:15px;padding-bottom:26px}
+#foot a{color:var(--gold);padding:9px}
+#note{margin:0;text-align:center}
+</style>
+</head>
+<body class="make" data-tint="0">
+<div id="mark">@2026 Mendel</div>
+<div id="stage">
+  <canvas id="cv" role="img" aria-label="電梯裡，戴著帽子的黏土企鵝駕駛員正看著你"></canvas>
+  <div id="ui" hidden>
+    <div id="top"><button id="back" hidden>回到編輯</button><span></span><button id="snd" aria-pressed="true">聲音：開</button></div>
+    <div id="num" hidden></div>
+    <div id="wish" hidden><b id="wmsg"></b><span id="wfrom"></span></div>
+    <div id="line" aria-live="polite" hidden></div>
+    <div id="acts">
+      <p id="tip" hidden></p>
+      <button id="go" hidden></button>
+      <button id="help" hidden>幫我完成這一步</button>
+      <button id="again" hidden>再搭一次</button>
+      <button id="make" class="main" hidden>我也要送一張票</button>
+      <a id="home" class="btn" href="index.html" hidden>看其他賀卡</a>
+    </div>
+  </div>
+  <p id="load" style="position:absolute;inset:0;z-index:1;margin:0;display:grid;place-items:center;font-size:20px">電梯正在下來接你</p>
+  <section id="cover" hidden>
+    <h1>末班電梯<br><span id="ctitle"></span></h1>
+    <p id="cfrom"></p>
+    <button id="enter" class="main">走進電梯</button>
+    <p style="font-size:15px">有聲音，玩完約一分鐘</p>
+  </section>
+</div>
+<script>if(/^#c-/.test(location.hash))document.body.className="open"</script>
+<form id="form">
+  <div class="row">
+    <label for="to">送給誰（可不填）<input id="to" maxlength="8" autocomplete="off" placeholder="例如：阿姨"></label>
+    <label for="from">你的名字<input id="from" value="老闆" maxlength="10" autocomplete="off" placeholder="駕駛員會唸出來"></label>
+  </div>
+  <div class="row">
+    <label for="pick">祝福語<select id="pick"><option>新年快樂</option><option>新的一年，平安順心</option><option>謝謝你陪我走過今年</option><option>明年也請多多指教</option><option value="">自己寫</option></select></label>
+    <fieldset><legend>電梯顏色</legend>
+      <label for="c0" style="background:#23665e"><input type="radio" name="tint" id="c0" value="0" checked>墨綠</label>
+      <label for="c1" style="background:#8c2f4e"><input type="radio" name="tint" id="c1" value="1">莓紅</label>
+      <label for="c2" style="background:#2d4a8a"><input type="radio" name="tint" id="c2" value="2">深藍</label>
+    </fieldset>
+  </div>
+  <label for="own" id="ownbox" hidden>你想說的話（16 字內）<input id="own" maxlength="16" autocomplete="off"></label>
+  <div class="row">
+    <a id="send" class="btn" target="_blank" rel="noopener" href="https://line.me/">用 LINE 傳送</a>
+    <button type="button" id="copy" class="main">複製連結</button>
+    <button type="button" id="see">預覽</button>
+  </div>
+  <input id="url" readonly hidden aria-label="賀卡連結">
+  <div id="foot"><p id="note" role="status"></p><a href="index.html">看其他賀卡</a></div>
+</form>
+
+<script type="module">
+import * as THREE from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TAU=Math.PI*2, R=(a=1,b=0)=>b+Math.random()*(a-b), mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>1-(1-clamp(t))**3, smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f]/g,'').trim()].slice(0,n).join('');
+/* 下半年指向明年，上半年指向今年 */
+const now=new Date(), NEW=now.getFullYear()+(now.getMonth()>5?1:0), OLD=NEW-1;
+let card={to:'',from:'',msg:'新年快樂',tint:0}, mode='make', preview=false;
+
+/* ================= 分享連結：#c-<hex>（收件人、寄件人、祝福語、樣式） ================= */
+const encode=k=>'c-'+[...new TextEncoder().encode([k.to,k.from,k.msg,k.tint].join('\n'))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const decode=h=>{const m=/^#?c-((?:[0-9a-f]{2}){3,300})$/.exec(h);if(!m)return null;try{const [t,f,g,k]=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(m[1].match(/../g),x=>parseInt(x,16))).split('\n');return{to:cut(t,8),from:cut(f,10)||'朋友',msg:cut(g,16)||'新年快樂',tint:[0,1,2].includes(+k)?+k:0}}catch{return null}};
+const link=()=>location.href.split(/[?#]/)[0]+'#'+encode(card);
+
+/* ================= 3D 場景 ================= */
+const PAL=[{wall:'#2c8073',trim:'#174f49',door:'#cf5b40',hat:'#d8392f',scarf:'#f2b53a'},{wall:'#9c3657',trim:'#5e1b34',door:'#2f7f8c',hat:'#f0ae36',scarf:'#3fb0a0'},{wall:'#34559c',trim:'#1b2f61',door:'#dd9438',hat:'#3aa66b',scarf:'#ea5f43'}];
+const cv=$('cv'), ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1a2e');
+const cam=new THREE.PerspectiveCamera(40,1,.1,80);
+/* 黏土表面：指紋與捏痕做成 bump map */
+const paint=(w,h,f)=>{const o=document.createElement('canvas');o.width=w;o.height=h;f(o.getContext('2d'),w,h);const t=new THREE.CanvasTexture(o);t.anisotropy=4;return t};
+const bump=paint(512,512,(g,w)=>{g.fillStyle='#808080';g.fillRect(0,0,w,w);
+  const at=(x,y,r,f)=>{for(const a of[-w,0,w])for(const b of[-w,0,w])if(x+a>-r&&x+a<w+r&&y+b>-r&&y+b<w+r)f(x+a,y+b)};
+  for(let i=0;i<230;i++){const r=R(60,14),v=Math.random()<.5?0:255,a=R(.16,.04);at(R(w),R(w),r,(x,y)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,`rgba(${v},${v},${v},${a})`);q.addColorStop(1,`rgba(${v},${v},${v},0)`);g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)})}
+  for(let i=0;i<16;i++){const x=R(w),y=R(w),s=R(TAU);for(let k=2;k<9;k++){g.strokeStyle=`rgba(40,40,40,${.17-k*.012})`;g.lineWidth=1.5;at(x,y,40,(X,Y)=>{g.beginPath();g.ellipse(X,Y,k*3.2,k*4.4,s,0,TAU*.8);g.stroke()})}}
+  for(let i=0;i<5200;i++){const v=Math.random()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},.07)`;g.fillRect(R(w),R(w),2,2)}});
+bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
+const clay=(color,o={})=>new THREE.MeshPhysicalMaterial({color,roughness:.78,bumpMap:bump,bumpScale:o.bs??2.4,sheen:.35,sheenRoughness:.7,sheenColor:new THREE.Color('#ffe6c8'),clearcoat:.06,clearcoatRoughness:.6,...(o.m||{})});
+const brass=clay('#d99a3c',{bs:1.4,m:{metalness:.45,roughness:.42}});
+/* 手捏的不規則感 */
+const lump=(g,a=.02,f=3)=>{const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),d=a*(Math.sin(x*f*2.1+y*f)+Math.sin(y*f*1.7+z*f*1.3+2)+Math.sin(z*f*2.3+x*f*.8+4))/3;p.setXYZ(i,x+n.getX(i)*d,y+n.getY(i)*d,z+n.getZ(i)*d)}g.computeVertexNormals();return g};
+const add=(par,g,m,x=0,y=0,z=0,o={})=>{const k=new THREE.Mesh(g,m);k.position.set(x,y,z);if(o.s)k.scale.set(...o.s);if(o.r)k.rotation.set(...o.r);k.castShadow=o.c!==false;k.receiveShadow=true;par.add(k);return k};
+const ball=(par,m,r,x,y,z,s,o={})=>add(par,lump(new THREE.SphereGeometry(r,40,30),o.a??r*.035,o.f??3/r),m,x,y,z,{s,...o});
+const box=(par,m,w,h,d,x,y,z,o={})=>add(par,new RoundedBoxGeometry(w,h,d,3,o.q??Math.min(w,h,d)*.22),m,x,y,z,o);
+
+/* 光線 */
+const hemi=new THREE.HemisphereLight('#ffe9cf','#28404a',.75);scene.add(hemi);
+const key=new THREE.SpotLight('#ffd9a0',95,18,.75,.75,1.7);key.position.set(-1.5,5.6,4.1);key.target.position.set(0,1,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0006;key.shadow.normalBias=.03;key.shadow.radius=5;scene.add(key,key.target);
+const fill=new THREE.PointLight('#79c7ff',9,12,1.6);fill.position.set(2.3,2.2,3.2);scene.add(fill);
+const alarm=new THREE.PointLight('#ff3a24',0,9,1.4);alarm.position.set(0,4.4,.4);scene.add(alarm);
+
+/* 電梯 */
+const mWall=clay('#2c8073',{bs:3}), mTrim=clay('#174f49'), mDoor=clay('#cf5b40',{bs:3}), mDoor2=clay('#a84530'), cream=clay('#fff0d2');
+const lift=new THREE.Group();scene.add(lift);
+const DZ=-1.5, DW=1.22, DH=3.25;
+box(lift,mWall,1.6,6.6,.3,-2.05,3.3,DZ,{q:.05});box(lift,mWall,1.6,6.6,.3,2.05,3.3,DZ,{q:.05});box(lift,mWall,2.7,3.4,.3,0,DH+1.72,DZ,{q:.05});
+for(const s of[-1,1]){box(lift,mWall,.3,6.6,8,s*2.35,3.3,2.4,{q:.05});box(lift,mTrim,.12,1.25,7.6,s*2.18,.7,2.4,{q:.05});box(lift,brass,.16,.1,7.6,s*2.12,1.42,2.4,{q:.04});
+  box(lift,brass,.17,DH+.12,.2,s*1.29,DH/2,DZ+.18);
+  box(lift,mTrim,.55,1.2,.1,s*1.72,.7,DZ+.17,{q:.05});
+  const lampM=new THREE.MeshStandardMaterial({color:'#fff1c9',emissive:'#ffc46b',emissiveIntensity:1.7});ball(lift,lampM,.15,s*1.7,3.05,DZ+.36,[1,1.15,1],{c:false});add(lift,new THREE.CylinderGeometry(.09,.16,.12,24),brass,s*1.7,2.84,DZ+.34);
+  const l=new THREE.PointLight('#ffb764',3.4,3.6,1.8);l.position.set(s*1.55,3.05,DZ+.75);lift.add(l)}
+box(lift,brass,2.75,.17,.2,0,DH+.05,DZ+.18);
+const floorT=paint(512,512,(g,w)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#f3e2c2':'#4a2c2a';g.fillRect(i*w/4,j*w/4,w/4,w/4)}});floorT.colorSpace=THREE.SRGBColorSpace;floorT.wrapS=floorT.wrapT=THREE.RepeatWrapping;floorT.repeat.set(2.5,4);
+const mFloor=clay('#ffffff',{bs:2,m:{map:floorT,roughness:.55}});add(lift,new THREE.PlaneGeometry(5,8),mFloor,0,0,2.4,{r:[-Math.PI/2,0,0],c:false});
+box(lift,mTrim,5,.3,8,0,6.4,2.4,{c:false});
+/* 門 */
+const doors=[-1,1].map(s=>{const g=new THREE.Group();lift.add(g);box(g,mDoor,DW,DH,.16,s*DW/2,DH/2,DZ-.06,{q:.04});
+  for(let i=0;i<3;i++)box(g,mDoor2,DW-.26,.86-.02*i,.07,s*DW/2,.56+i*1.03,DZ+.05,{q:.05});
+  for(let i=0;i<3;i++)ball(g,brass,.09,s*DW/2,.56+i*1.03,DZ+.1,[1,1,.5]);
+  box(g,brass,.07,.72,.09,s*.13,1.6,DZ+.1);return g});
+let gap=0,gapTo=0;
+/* 樓層指針 */
+const dial=new THREE.Group();dial.position.set(0,DH+.36,DZ+.2);lift.add(dial);
+add(dial,new THREE.CylinderGeometry(1.1,1.1,.14,48,1,false,Math.PI/2,Math.PI),brass,0,0,0,{r:[Math.PI/2,0,0]});
+const dialT=paint(1024,512,(g,w,h)=>{g.fillStyle='#fff0d2';g.fillRect(0,0,w,h);g.translate(w/2,h);g.strokeStyle='#3a1c0c';for(let i=0;i<=12;i++){const a=Math.PI+i*Math.PI/12;g.lineWidth=i%3?7:13;g.beginPath();g.moveTo(Math.cos(a)*455,Math.sin(a)*455);g.lineTo(Math.cos(a)*(i%3?418:395),Math.sin(a)*(i%3?418:395));g.stroke()}
+  g.font='900 112px Arial,sans-serif';g.textAlign='center';g.fillStyle='#8a5a3a';g.fillText(OLD,-248,-46);g.fillStyle='#d8392f';g.fillText(NEW,248,-46)});dialT.colorSpace=THREE.SRGBColorSpace;
+{const s=new THREE.Shape();s.absarc(0,0,1,0,Math.PI);s.closePath();const g=new THREE.ShapeGeometry(s,40),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/2+.5,p.getY(i));add(dial,g,new THREE.MeshStandardMaterial({map:dialT,roughness:.8,emissive:'#fff0d2',emissiveMap:dialT,emissiveIntensity:.22}),0,0,.085,{c:false})}
+const needle=new THREE.Group();needle.position.z=.14;dial.add(needle);box(needle,clay('#3a1c0c'),.06,.8,.05,0,.4,0);ball(dial,clay('#3a1c0c'),.1,0,.03,.15,[1,1,.6]);
+let floorAt=0,floorShow=0;
+
+/* 企鵝駕駛員 */
+const pen=new THREE.Group(), bod=new THREE.Group();scene.add(pen);pen.add(bod);
+const mSkin=clay('#26344f',{bs:3}), mBelly=clay('#fff2dc',{bs:3}), mBeak=clay('#f2932f'), mHat=clay('#d8392f'), mScarf=clay('#f2b53a',{bs:3.4}), mPink=clay('#f08a80'), white=new THREE.MeshPhysicalMaterial({color:'#fffdf6',roughness:.25,clearcoat:.8}), black=new THREE.MeshPhysicalMaterial({color:'#15100f',roughness:.12,clearcoat:1});
+ball(bod,mSkin,1,0,.98,0,[.8,.98,.72],{a:.035,f:3});
+ball(bod,mBelly,1,0,.78,.2,[.6,.68,.6],{a:.03,f:3});
+for(const s of[-1,1])ball(bod,mBelly,.34,s*.2,1.42,.4,[1,1.06,.78]);
+const eyes=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*.215,1.5,.62);bod.add(g);const r=s<0?.165:.145;ball(g,white,r,0,0,0,[1,1.05,.8],{a:0});const p=ball(g,black,r*.5,0,0,r*.6,[1,1.1,.6],{a:0});ball(p,new THREE.MeshBasicMaterial({color:'#fff'}),r*.13,-r*.17,r*.2,r*.45,null,{a:0,c:false});
+  const lid=new THREE.Group();g.add(lid);add(lid,new THREE.SphereGeometry(r*1.09,32,16,0,TAU,0,Math.PI/2),mSkin,0,0,0,{s:[1,1.05,.92]});
+  const brow=ball(g,mSkin,.1,0,r+.11,.05,[1.5,.4,.6]);return{g,p,lid,brow,r,s}});
+const beakU=ball(bod,mBeak,.2,0,1.27,.76,[1.05,.42,1]), jaw=new THREE.Group();jaw.position.set(0,1.21,.64);bod.add(jaw);ball(jaw,clay('#d97a1f'),.17,0,0,.1,[1,.36,1]);
+for(const s of[-1,1])ball(bod,mPink,.1,s*.44,1.25,.53,[1,.7,.4]);
+const arms=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*.7,1.18,.08);bod.add(g);ball(g,mSkin,.36,s*.06,-.32,0,[.34,1.1,.7],{a:.02});return g});
+const feet=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*.3,.07,.38);pen.add(g);for(const k of[-1,0,1])ball(g,mBeak,.12,k*.115,0,.05+(k?0:.05),[.8,.6,1.5]);return g});
+/* 圍巾、帽子 */
+add(bod,lump(new THREE.TorusGeometry(.6,.115,18,60),.02,6),mScarf,0,1.04,.05,{r:[Math.PI/2+.1,0,0],s:[1.1,1.0,1]});
+box(bod,mScarf,.23,.5,.12,-.38,.78,.68,{r:[-.12,0,.16]});for(let i=0;i<3;i++)box(bod,mScarf,.055,.12,.07,-.43+i*.08,.5,.72,{r:[0,0,.16]});
+const hat=new THREE.Group();hat.position.set(.06,1.89,.04);hat.rotation.z=-.16;bod.add(hat);
+add(hat,lump(new THREE.CylinderGeometry(.37,.41,.36,40,4),.012,6),mHat,0,.18,0);add(hat,lump(new THREE.CylinderGeometry(.345,.37,.05,40),.006,6),mHat,0,.375,0);add(hat,new THREE.TorusGeometry(.405,.035,12,48),brass,0,.05,0,{r:[Math.PI/2,0,0]});ball(hat,brass,.07,0,.43,0);ball(hat,brass,.085,0,.2,.385,[1,1,.5]);
+add(hat,new THREE.SphereGeometry(.58,12,10),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,.25,0,{c:false});
+/* 彩蛋：帽子底下的小雞 */
+const chick=new THREE.Group();chick.position.set(.06,1.72,.04);bod.add(chick);const mCh=clay('#ffd44a');ball(chick,mCh,.24,0,.17,0,[1,.95,.95]);for(const s of[-1,1])ball(chick,black,.034,s*.09,.23,.2,null,{a:0});ball(chick,mBeak,.05,0,.17,.24,[1,.6,1]);for(let i=-1;i<2;i++)ball(chick,mCh,.04,i*.045,.42,0,[.6,1.5,.6]);chick.visible=false;
+let eggT=0;
+
+/* 行李：想留在去年的東西 */
+const label=(s,bg)=>{const t=paint(512,320,(g,w,h)=>{g.fillStyle='#fff5df';g.fillRect(0,0,w,h);g.strokeStyle=bg;g.lineWidth=16;g.strokeRect(18,18,w-36,h-36);g.fillStyle='#3a1c0c';g.textAlign='center';g.textBaseline='middle';g.font=`900 ${s.length>3?96:138}px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;g.fillText(s,w/2,h/2+4)});t.colorSpace=THREE.SRGBColorSpace;return t};
+const BAG=[['煩惱','#c9793c','這箱最重。放下就輕了。',-.8,.95,0],['熬夜','#5b7fc4','這個……我自己也有一箱。',.8,.92,0],['沒回的訊息','#7fae5a','明年再回。大家都懂的。',.04,.12,2.2]];
+const bags=BAG.map(([s,k,line,x,z,y0],i)=>{const g=new THREE.Group();scene.add(g);const w=i===2?1.12:.74,h=i===2?.5:.66;box(g,clay(k,{bs:3}),w,h,.6,0,h/2,0,{q:.09});box(g,cream,.11,h+.03,.63,-w*.34,h/2,0,{q:.03});const l=add(g,new THREE.PlaneGeometry(w*.64,h*(i===2?.66:.6)),new THREE.MeshStandardMaterial({map:label(s,k),roughness:.9}),w*.12,h*.5,.308,{c:false});g.visible=false;return{g,s,k,line,x,z,y0,l,st:'off',t:0,rot:i===2?.06:(i?-.16:.16)}});
+document.fonts?.load('900 90px "Noto Sans TC"','煩惱熬夜沒回的訊息').then(()=>bags.forEach(b=>{b.l.material.map=label(b.s,b.k);b.l.material.needsUpdate=true})).catch(()=>{});
+
+/* 屋頂 */
+const roof=new THREE.Group();scene.add(roof);
+const skyT=paint(64,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);[['#0a1034',0],['#262a72',.38],['#7a3f86',.64],['#f0806a',.86],['#ffc383',1]].forEach(([k,p])=>q.addColorStop(p,k));g.fillStyle=q;g.fillRect(0,0,w,h)});skyT.colorSpace=THREE.SRGBColorSpace;
+add(roof,new THREE.PlaneGeometry(70,34),new THREE.MeshBasicMaterial({map:skyT,toneMapped:false}),0,14,-40,{c:false});
+const snowM=clay('#dfe9f7',{bs:5});add(roof,lump(new THREE.PlaneGeometry(26,16,60,40),.09,1.6),snowM,0,0,-9.4,{r:[-Math.PI/2,0,0],c:false});
+for(let i=-5;i<6;i++){box(roof,clay('#8d6f8f'),1.7,.6,.4,i*1.75,.25,-13.6);ball(roof,snowM,.5,i*1.75,.6,-13.6,[1.75,.32,.55],{c:false})}
+const winT=paint(128,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);for(let y=0;y<10;y++)for(let x=0;x<4;x++)if(Math.random()<.62){g.fillStyle=Math.random()<.5?'#ffd07a':'#ff9f58';g.fillRect(12+x*28,12+y*24,16,13)}});winT.colorSpace=THREE.SRGBColorSpace;
+for(let i=0;i<34;i++){const h=R(7.5,3),x=-17+i*1.05+R(.3),far=i%2;box(roof,new THREE.MeshStandardMaterial({color:far?'#8a6fc4':'#5a50a8',emissive:'#ffffff',emissiveMap:winT,emissiveIntensity:.85,roughness:.9}),R(1.7,1.1),h,1.2,x,h/2-3.4,far?-25:-21,{q:.07,c:false});}
+/* 用黏土條搓成的年份 */
+const D={0:[[0,1],[.42,.75],[.44,0],[.42,-.75],[0,-1],[-.42,-.75],[-.44,0],[-.42,.75],[0,1]],1:[[-.28,.62],[.05,1],[.05,0],[.05,-1]],2:[[-.42,.6],[-.2,.98],[.25,.95],[.42,.5],[.15,-.05],[-.25,-.55],[-.45,-.95],[0,-.95],[.48,-.95]],3:[[-.4,.8],[0,1],[.4,.65],[.1,.05],[.45,-.45],[.05,-1],[-.42,-.75]],4:[[.25,-1],[.25,1],[-.45,-.3],[.5,-.3]],5:[[.4,.95],[-.35,.95],[-.38,.15],[.2,.25],[.45,-.35],[.05,-1],[-.42,-.75]],6:[[.35,.9],[-.2,.6],[-.44,-.3],[-.1,-1],[.4,-.6],[.15,-.05],[-.36,-.3]],7:[[-.45,.95],[0,.95],[.45,.95],[.2,.2],[-.02,-.4],[-.12,-1]],8:[[0,.05],[.36,.5],[0,1],[-.36,.5],[0,.05],[.42,-.5],[0,-1],[-.42,-.5],[0,.05]],9:[[.36,.35],[.05,.05],[-.38,.45],[0,1],[.42,.5],[.3,-.4],[-.1,-1]]};
+const YC=['#ff6b57','#ffc83d','#4fc3b0','#ff8fb0'], digits=[...String(NEW)].map((d,i)=>{const g=new THREE.Group();g.position.set((i-1.5)*.98,4.15,-11);roof.add(g);const pts=D[d].map(([x,y])=>new THREE.Vector3(x*.72,y*.78,0)),m=clay(YC[i],{bs:3,m:{emissive:YC[i],emissiveIntensity:.32}});const cu=new THREE.CatmullRomCurve3(pts,false,'centripetal');add(g,lump(new THREE.TubeGeometry(cu,70,.15,16),.018,5),m);for(const e of[pts[0],pts.at(-1)])ball(g,m,.15,e.x,e.y,0);g.scale.setScalar(.001);return g});
+let digitT=-1;
+const warm=new THREE.PointLight('#ffc98a',0,16,1.3);warm.position.set(-2,4,-5);roof.add(warm);const rim=new THREE.PointLight('#8fa8ff',0,14,1.3);rim.position.set(2.6,3,-7);roof.add(rim);
+/* 煙火與雪 */
+const dot=paint(64,64,g=>{const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.35,'rgba(255,255,255,.75)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64)});
+const FK=['#ffd56a','#ff7a6b','#7fe0ff','#ff9fd0','#b9ff9a'], NP=130, works=Array.from({length:9},()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(NP*3),3));const p=new THREE.Points(g,new THREE.PointsMaterial({map:dot,size:.4,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));p.frustumCulled=false;p.visible=false;roof.add(p);return{p,t:9,v:[],o:new THREE.Vector3()}});
+const firework=(x=R(6.5,-6.5),y=R(11.5,6.2))=>{const f=works.reduce((a,b)=>b.t>a.t?b:a);f.t=0;f.o.set(x,y,-17);f.sp=R(3.1,2);f.v=Array.from({length:NP},(_,i)=>{const u=1-2*(i+.5)/NP,a=i*2.39996,s=Math.sqrt(1-u*u),k=R(1,.86);return[Math.cos(a)*s*k,u*k,Math.sin(a)*s*k]});f.p.material.color.set(FK[Math.floor(R(5))]);f.p.visible=true;boomSnd()};
+const flakes=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({map:dot,size:.11,transparent:true,depthWrite:false,color:'#fff'}));flakes.geometry.setAttribute('position',new THREE.BufferAttribute(Float32Array.from({length:260*3},(_,i)=>i%3===0?R(6,-6):i%3===1?R(8):R(-3.4,-13)),3));flakes.frustumCulled=false;roof.add(flakes);
+
+/* ================= 聲音：全部即時合成 ================= */
+let ac=null,out=null,sound=true,hum=null,tuneT=0;
+const audio=()=>{if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=sound?1:0;out.connect(ac.destination)}catch{ac=null}};
+const tone=(f,t,d,v,type='sine',f2)=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.008);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(out);o.start(s);o.stop(s+d+.05)};
+const noise=(d,v,fq,t=0)=>{if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=fq;g.gain.value=v;s.connect(f).connect(g).connect(out);s.start(ac.currentTime+t)};
+const ding=()=>{tone(1319,0,1.4,.16);tone(1047,.22,1.8,.16)}, thud=()=>{noise(.35,.7,260);tone(90,0,.3,.35,'sine',42)}, chirp=()=>tone(R(520,390),0,.07,.05,'triangle',R(420,300)), boomSnd=()=>{noise(.9,.22,700);tone(120,0,.5,.1,'sine',50)};
+const setHum=v=>{if(!ac)return;if(!hum){const o=ac.createOscillator(),p=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=58;p.type='sine';p.frequency.value=87;g.gain.value=0;o.connect(g);p.connect(g);g.connect(out);o.start();p.start();hum={o,g}}hum.g.gain.setTargetAtTime(v*.2,ac.currentTime,.15);hum.o.frequency.setTargetAtTime(58+v*34,ac.currentTime,.3)};
+/* 驪歌旋律（公有領域） */
+const TUNE=[[60,1],[65,1.5],[65,.5],[65,1],[69,1],[67,1.5],[65,.5],[67,1],[69,1],[65,1.5],[65,.5],[69,1],[72,1],[74,3],[74,1],[72,1.5],[69,.5],[69,1],[65,1],[67,1.5],[65,.5],[67,1],[69,1],[65,1.5],[62,.5],[62,1],[60,1],[65,3]];
+const tune=()=>{if(!ac)return;let t=.1;for(const [n,d] of TUNE){const f=440*2**((n-57)/12);tone(f,t,1.5,.085);tone(f*3,t,.6,.014);t+=d*.5}clearTimeout(tuneT);tuneT=setTimeout(tune,(t+1)*1000)};
+$('snd').onclick=()=>{sound=!sound;audio();if(out)out.gain.value=sound?1:0;$('snd').textContent='聲音：'+(sound?'開':'關');$('snd').setAttribute('aria-pressed',sound)};
+
+/* ================= 企鵝的表演 ================= */
+const face={lid:.12,lidTo:.12,brow:0,browTo:0,talk:0,happy:0,look:null}, act={shake:0,squash:0,sv:0,hop:0,strain:0,wave:0};
+const mood=k=>{const m={calm:[.12,0],flat:[.5,0],angry:[.34,-.4],shock:[-.25,.35],soft:[.2,.18],joy:[-.1,.3]}[k];[face.lidTo,face.browTo]=m;face.happy=k==='joy'?1:0};
+const punch=v=>{act.sv+=v};
+const stage={z:0,x:0,face:0,cam:0,camTo:0}, ptr={x:0,y:0};
+const applyTint=()=>{const p=PAL[card.tint];mWall.color.set(p.wall);mTrim.color.set(p.trim);mDoor.color.set(p.door);mDoor2.color.set(p.door).multiplyScalar(.72);mHat.color.set(p.hat);mScarf.color.set(p.scarf);document.body.dataset.tint=card.tint};
+let T=0,blink=2;
+const frame=dt=>{
+  T+=dt;gap+=(gapTo-gap)*Math.min(1,dt*4.2);doors[0].position.x=-gap*DW*.98;doors[1].position.x=gap*DW*.98;
+  floorShow+=(floorAt-floorShow)*Math.min(1,dt*5);needle.rotation.z=mix(1.28,-1.28,floorShow)+Math.sin(T*31)*act.shake*.05;
+  /* 身體：呼吸、擠壓回彈 */
+  act.sv+=(-act.squash*190-act.sv*11)*dt;act.squash+=act.sv*dt;act.squash=clamp(act.squash,-.35,.35);
+  const br=Math.sin(T*2.1)*.012,sq=act.squash+br-act.strain*.1;bod.scale.set(1-sq*.55,1+sq,1-sq*.55);
+  const hop=act.hop>0?Math.abs(Math.sin(act.hop*Math.PI*2.4)):0;if(act.hop>0)act.hop=Math.max(0,act.hop-dt);
+  const joy=mode==='make'?.35:face.happy;pen.position.set(stage.x,(hop*.42+Math.max(0,Math.sin(T*6))*.16*joy*(still?0:1)),stage.z);
+  pen.rotation.y=stage.face+ptr.x*.22+Math.sin(T*.7)*.04;bod.rotation.z=Math.sin(T*3)*.045*joy+Math.sin(T*44)*act.strain*.02;bod.rotation.x=act.strain*.1;
+  arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.z=s*(.2+Math.sin(T*2.1+i)*.04+joy*(1.7+Math.sin(T*9+i*2)*.4)+act.strain*2.35+(i?act.wave*(2.3+Math.sin(T*12)*.35):0))});act.wave=Math.max(0,act.wave-dt*.7);
+  /* 眼睛、眉毛、嘴 */
+  blink-=dt;if(blink<-.13)blink=R(4.6,1.8);face.lid+=(face.lidTo-face.lid)*Math.min(1,dt*10);face.brow+=(face.browTo-face.brow)*Math.min(1,dt*10);
+  const lx=face.look?face.look[0]:ptr.x,ly=face.look?face.look[1]:ptr.y;
+  for(const q of eyes){const c=blink<0?1:clamp(face.lid,0,1);q.lid.rotation.x=mix(-1.25,.45,c);q.p.position.x+=(lx*q.r*.42-q.p.position.x)*Math.min(1,dt*9);q.p.position.y+=(ly*q.r*.4-q.p.position.y)*Math.min(1,dt*9);const ps=face.lid<-.05?.8:1;q.p.scale.setScalar(ps);q.p.scale.z=.6;q.brow.rotation.z=q.s*(face.brow<0?face.brow:-face.brow*.5);q.brow.position.y=q.r+.11+face.brow*.12}
+  face.talk=Math.max(0,face.talk-dt*7);jaw.rotation.x=face.talk*.55+joy*.28;beakU.rotation.x=-face.talk*.1;
+  /* 帽子與小雞 */
+  if(chick.visible){eggT+=dt;const k=ease(eggT/.7);hat.position.set(mix(.06,.62,k),1.89+Math.sin(k*Math.PI)*1+mix(0,-.03,k),.04);hat.rotation.z=mix(-.16,-1.05,k);chick.position.y=mix(1.62,1.83,ease((eggT-.2)/.5))+Math.max(0,Math.sin(T*8))*.06;chick.rotation.y=Math.sin(T*2.6)*.4}
+  else{hat.position.set(.06,1.89+Math.max(0,act.squash)*.5+Math.abs(Math.sin(T*40))*act.shake*.05,.04);hat.rotation.z=-.16+Math.sin(T*2.1)*.012}
+  /* 行李 */
+  for(const b of bags){if(b.st==='off'){b.g.visible=false;continue}b.g.visible=true;b.t+=dt;
+    if(b.st==='in'){const q=clamp(b.t/.45);b.g.position.set(b.x,mix(5.4,b.y0,q*q)+(b.y0?act.squash*.9:0)+(b.t>.45?Math.abs(Math.sin((b.t-.45)*9))*.22*Math.exp(-(b.t-.45)*6):0),b.z);b.g.rotation.set(0,b.rot,0);const k=b.t>.45?1-.16*Math.exp(-(b.t-.45)*8):1;b.g.scale.set(2-k,k,2-k);if(b.t>.45&&!b.hit){b.hit=1;thud();act.shake=Math.max(act.shake,.8);punch(b.y0?-5:-1.6)}}
+    else{const q=clamp(b.t/.85),e=q*q;b.g.position.set(mix(b.x,0,ease(q*1.3)),mix(b.y0,0,q)+Math.sin(q*Math.PI)*1.5+.1,mix(b.z,-8,e));b.g.rotation.set(-q*5,b.rot+q*3,q*2);b.g.scale.setScalar(1);if(q>=1)b.st='off'}}
+  /* 屋頂 */
+  if(digitT>=0){digitT+=dt;digits.forEach((g,i)=>{const q=clamp((digitT-i*.28)/.55),k=q<=0?.001:1+Math.sin(q*Math.PI)*.32-(1-q)**2;g.scale.setScalar(Math.max(.001,k));g.rotation.y=Math.sin(T*1.3+i*.8)*.2;g.rotation.z=Math.sin(T*1.7+i)*.05;g.position.y=4.15+Math.sin(T*1.6+i*.9)*.07})}
+  for(const f of works){if(f.t>2.4){f.p.visible=false;f.t+=dt;continue}f.t+=dt;const e=(1-Math.exp(-f.t*2.4))*f.sp,a=f.p.geometry.attributes.position;f.v.forEach(([x,y,z],i)=>a.setXYZ(i,f.o.x+x*e,f.o.y+y*e-f.t*f.t*.32,f.o.z+z*e));a.needsUpdate=true;f.p.material.opacity=1-smooth((f.t-.9)/1.5);f.p.material.size=mix(.4,.2,f.t/2.4)}
+  if(!still){const a=flakes.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(.5+(i%5)*.09);if(y<0)y=8;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(T+i)*dt*.12)}a.needsUpdate=true}
+  /* 鏡頭 */
+  stage.cam+=(stage.camTo-stage.cam)*Math.min(1,dt*1.25);const k=smooth(stage.cam);act.shake=Math.max(0,act.shake-dt*1.6);const sh=still?0:act.shake*.045+act.strain*.012;
+  const asp=cam.aspect,needW=mix(3.0,3.75,k),needH=mix(4.5,5.2,k),hh=Math.max(needH,needW/asp),dist=6.1;cam.fov=2*Math.atan(hh/2/dist)*180/Math.PI;cam.updateProjectionMatrix();
+  const low=mode==='open'?hh*mix(.1,.205,k):0,cy=mix(1.95,2.75,k)-low+(mode==='open'?0:.02);
+  cam.position.set(ptr.x*.16+R(sh,-sh),cy+.25+ptr.y*.08+R(sh,-sh),mix(dist,-9+dist,k));cam.lookAt(ptr.x*.05,cy,mix(0,-9,k));
+  const inL=1-k;hemi.intensity=mix(1.0,.75,k)*(1-flick*.6);key.intensity=95*(1-flick*.85);key.position.z=mix(4.1,-4.6,k);key.target.position.z=mix(0,-9,k);fill.intensity=9*inL;warm.intensity=26*k;rim.intensity=22*k;alarm.intensity=alarmOn?18*(.5+.5*Math.sin(T*9)):0;
+  ren.render(scene,cam);
+};
+let flick=0,alarmOn=false;
+
+/* ================= 劇情 ================= */
+let run=0;const QUIT=Symbol();
+const alive=id=>{if(id!==run)throw QUIT};
+const wait=async(ms,id)=>{await new Promise(r=>setTimeout(r,ms));alive(id)};
+let skipType=null,saying=0;
+const say=async(s,id,hold=900,m)=>{if(m)mood(m);const me=++saying,L=$('line');L.hidden=false;let fast=false;skipType=()=>fast=true;const ch=[...s];
+  for(let i=1;i<=ch.length;i++){if(me!==saying)return;L.textContent=ch.slice(0,i).join('');if(!/[，。！？…\s]/.test(ch[i-1])){face.talk=1;if(i%2)chirp()}if(!fast)await new Promise(r=>setTimeout(r,/[，。！？…]/.test(ch[i-1])?190:52));alive(id)}
+  L.textContent=s;const end=performance.now()+hold+ch.length*42;while(!fast&&performance.now()<end){await new Promise(r=>setTimeout(r,60));alive(id);if(me!==saying)return}
+  if(fast)await wait(160,id)};
+$('line').onclick=()=>skipType?.();
+let helpT=0;const offerHelp=f=>{clearTimeout(helpT);$('help').hidden=true;if(f)helpT=setTimeout(()=>{$('help').hidden=false;$('help').onclick=f},20000)};
+const tip=s=>{$('tip').hidden=!s;$('tip').textContent=s||''};
+const press=(s,id)=>new Promise((ok,no)=>{const b=$('go');b.hidden=false;b.textContent=s;b.onclick=()=>{b.hidden=true;b.onclick=null;id===run?ok():no(QUIT)}});
+let bagWait=null,onRoof=false,hatPokes=0,pokes=0,finished=false,unlocked=false;
+const throwBag=b=>{if(!bagWait||b.st!=='in'||b.t<.5||bagWait.busy)return;bagWait.busy=true;bagWait.go(b)};
+const who=()=>card.to||'旅客';
+const resetStage=()=>{$('ui').classList.remove('end');run++;saying++;clearTimeout(helpT);clearTimeout(tuneT);setHum(0);gap=gapTo=0;floorAt=floorShow=0;digitT=-1;digits.forEach(g=>g.scale.setScalar(.001));bags.forEach(b=>{b.st='off';b.t=0;b.hit=0});Object.assign(stage,{x:0,z:0,face:0,cam:0,camTo:0});Object.assign(act,{shake:0,squash:0,sv:0,hop:0,strain:0,wave:0});flick=0;alarmOn=false;chick.visible=false;eggT=0;hatPokes=pokes=0;onRoof=finished=false;bagWait=null;face.look=null;mood('calm');
+  for(const i of['num','wish','line','tip','go','help','again','make','home'])$(i).hidden=true};
+const options=()=>{unlocked=true;for(const i of['again','make','home'])$(i).hidden=false};
+const story=async()=>{const id=run;try{
+  if(unlocked)options();
+  await wait(500,id);act.wave=1;
+  await say(`${who()}，晚安。`,id,500,'calm');
+  await say('我是今年最後一班電梯的駕駛員。',id,500);
+  await say(`${card.from}交代我，一定要把你送到 ${NEW}。`,id,700,'soft');
+  if(unlocked)for(const i of['again','make','home'])$(i).hidden=true;
+  $('line').textContent=`請按 ${NEW} 樓。`;await press(`${NEW} 樓`,id);
+  ding();punch(-1.4);mood('calm');setHum(1);floorAt=.42;act.shake=.5;
+  await say('電梯上樓。請站穩。',id,900);
+  /* 超重 */
+  act.shake=1.6;setHum(0);thud();flick=1;await wait(130,id);flick=0;await wait(110,id);flick=.8;await wait(160,id);flick=0;alarmOn=true;mood('shock');tone(330,0,.4,.12,'square');tone(262,.45,.5,.12,'square');
+  await wait(900,id);await say('……超重了。',id,900,'flat');
+  await say('我不是在說你。',id,700,'flat');
+  for(const b of bags){b.st='in';b.t=0;b.hit=0;await wait(330,id)}mood('shock');await wait(700,id);
+  await say(`你帶太多 ${OLD} 的東西了。`,id,300,'angry');
+  $('line').textContent=`點一下箱子，把它留在 ${OLD}。`;alarmOn=false;
+  for(let n=3;n>0;n--){tip(`還有 ${n} 箱`);offerHelp(()=>throwBag(bags.find(b=>b.st==='in')));
+    const b=await new Promise((go,no)=>{bagWait={busy:false,go};const t=setInterval(()=>{if(id!==run){clearInterval(t);no(QUIT)}else if(bagWait?.busy)clearInterval(t)},200)});
+    offerHelp();tip();mood('angry');gapTo=.92;noise(.4,.25,900);face.look=[clamp(b.x),-.6];await wait(330,id);b.st='out';b.t=0;punch(2);tone(300,0,.3,.12,'sine',700);await wait(760,id);gapTo=0;face.look=null;await wait(200,id);thud();act.shake=.4;await say(b.line,id,500,b.s==='熬夜'?'flat':'soft')}
+  bagWait=null;await say('輕多了。你也覺得吧？',id,600,'joy');
+  /* 倒數 */
+  mood('calm');await say('最後一段要靠你了。',id,300);
+  $('line').textContent='按住按鈕，把電梯推上去！';
+  await new Promise((ok,no)=>{const b=$('go');b.hidden=false;b.textContent='按住';let on=false,p=0,last=11,t0=performance.now(),auto=false;const dn=e=>{on=true;audio();try{b.setPointerCapture(e.pointerId)}catch{}},up=()=>on=false,kd=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on=true}},ku=()=>on=false;
+    b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('keydown',kd);b.addEventListener('keyup',ku);b.oncontextmenu=e=>e.preventDefault();offerHelp(()=>{auto=true;$('help').hidden=true});
+    const end=()=>{clearInterval(iv);for(const [k,f] of[['pointerdown',dn],['pointerup',up],['pointercancel',up],['keydown',kd],['keyup',ku]])b.removeEventListener(k,f);b.hidden=true;$('num').hidden=true;act.strain=0;offerHelp()};
+    const iv=setInterval(()=>{if(id!==run){end();return no(QUIT)}const n=performance.now(),d=(n-t0)/1000;t0=n;const h=on||auto;p=clamp(p+(h?d/6.5:-d/14));act.strain+=((h?1:0)-act.strain)*.12;floorAt=mix(.42,1,p);setHum(h?1+p:.25);act.shake=Math.max(act.shake,h?.25+p*.5:0);mood(h?'angry':'flat');
+      const k=10-Math.floor(p*10);if(p>0&&k!==last&&k>0){if(k<last){tone(440+(10-k)*45,0,.25,.13,'triangle')}last=k;const N=$('num');N.hidden=false;N.textContent=k;N.classList.remove('hit');void N.offsetWidth;N.classList.add('hit')}
+      if(!h&&p>0)$('line').textContent='別放手！我一隻企鵝撐不住！';else if(h)$('line').textContent=p>.6?'快到了！快到了！':'對！就是這樣！';if(h)face.talk=.6;
+      if(p>=1){end();ok()}},50)});
+  /* 抵達 */
+  setHum(0);floorAt=1;act.shake=1.1;thud();mood('shock');$('line').textContent='……';await wait(700,id);ding();mood('soft');await say(`${NEW} 樓，到了。`,id,300,'soft');
+  gapTo=1;noise(.7,.25,800);await wait(500,id);firework(-2,8.5);await wait(350,id);firework(2.4,7.6);
+  /* 轉身跳出去 */
+  stage.camTo=1;act.hop=2.2;const t0=performance.now();while(performance.now()-t0<2300){const q=smooth((performance.now()-t0)/2100);stage.z=mix(0,-9,q);stage.face=q<.12?Math.PI*q/.12:q>.85?Math.PI*(1-(q-.85)/.15):Math.PI;await wait(16,id)}stage.face=0;stage.z=-9;
+  digitT=0;mood('joy');act.hop=1.2;onRoof=true;tune();[0,350,700,1200].forEach(t=>setTimeout(()=>{if(id===run)firework()},t));
+  await say('新的一年，請小心腳步。',id,600,'joy');await say(`這是${card.from}要我轉交的。`,id,500,'joy');
+  $('line').hidden=true;$('wmsg').textContent=(card.to?card.to+'，':'')+card.msg;$('wfrom').textContent=`${card.from} 敬上`;$('wish').hidden=false;$('ui').classList.add('end');finished=true;ding();firework();
+  (async()=>{while(id===run){await new Promise(r=>setTimeout(r,R(1700,800)));if(id===run&&!document.hidden)firework()}})();
+  await wait(3500,id);options();if(!chick.visible)tip('小彩蛋：點三下駕駛員的帽子');
+}catch(e){if(e!==QUIT)throw e}};
+/* 戳企鵝 */
+const POKE=['請不要戳駕駛員。','我有在看喔。','再戳要補票了。','……你很閒嗎？'];
+const poke=async isHat=>{punch(-2.6);tone(R(620,480),0,.14,.12,'triangle',300);
+  if(finished){if(isHat&&!chick.visible){hatPokes++;hat.rotation.z+=.2;if(hatPokes>=3){chick.visible=true;eggT=0;options();tip('「把拔，我們到明年了嗎？」');[1568,1760,2093].forEach((f,i)=>tone(f,i*.12,.2,.1,'triangle'));act.hop=1;for(let i=0;i<4;i++)setTimeout(()=>firework(),i*220)}}return}
+  if(!$('go').hidden||bagWait&&!bagWait.busy){mood('angry');const keep=run;$('line').textContent=POKE[pokes++%4];face.talk=1;chirp();setTimeout(()=>{if(keep===run)mood('flat')},1300)}};
+const ray=new THREE.Raycaster(), hit=e=>{const b=cv.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(v,cam);return ray};
+cv.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();ptr.x=clamp((e.clientX-b.left)/b.width*2-1,-1,1);ptr.y=clamp(1-(e.clientY-b.top)/b.height*2,-1,1)});
+cv.addEventListener('pointerdown',e=>{const r=hit(e);if(bagWait)for(const b of bags)if(b.g.visible&&r.intersectObject(b.g,true).length)return throwBag(b);
+  if(r.intersectObject(hat,true).length)return poke(true);if(r.intersectObject(bod,true).length)return poke(false);if(finished){const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*2-1;firework(x*6.5,R(11,7))}});
+
+/* ================= 製作與收件 ================= */
+const setMode=m=>{mode=m;document.body.className=m;$('form').hidden=m!=='make';$('ui').hidden=m!=='open';$('back').hidden=!preview;$('cover').hidden=m!=='open';resetStage();applyTint();size();
+  if(m==='open'){$('ctitle').textContent=`${OLD} → ${NEW}`;$('cfrom').textContent=`${card.from}幫${card.to||'你'}留了一張上樓的票`}else{mood('soft');scrollTo(0,0)}};
+$('enter').onclick=()=>{audio();ac?.resume();$('cover').hidden=true;ding();story()};
+$('again').onclick=()=>{resetStage();story()};
+$('make').onclick=()=>{preview=false;read();setMode('make')};
+$('back').onclick=()=>{preview=false;read();setMode('make')};
+$('see').onclick=()=>{if(named()){preview=true;unlocked=false;setMode('open')}};
+const read=()=>{const own=$('pick').value==='';$('ownbox').hidden=!own;card={to:cut($('to').value,8),from:cut($('from').value,10),msg:own?cut($('own').value,16)||'新年快樂':$('pick').value,tint:+document.querySelector('[name=tint]:checked').value};applyTint();$('url').hidden=true;$('note').textContent='';
+  $('send').href='https://line.me/R/share?text='+encodeURIComponent(`${card.to?card.to+'，':''}${card.from}幫你留了一張 ${OLD} → ${NEW} 的末班電梯票\n${link()}`)};
+const named=()=>{if(card.from)return true;$('note').textContent='先填你的名字，駕駛員才知道是誰交代的';$('from').focus();return false};
+$('form').addEventListener('input',read);$('form').addEventListener('submit',e=>e.preventDefault());
+$('send').addEventListener('click',e=>{if(!named())e.preventDefault()});
+$('copy').onclick=async()=>{if(!named())return;const u=link();try{await navigator.clipboard.writeText(u);$('note').textContent='已複製，貼給朋友就可以了'}catch{$('url').hidden=false;$('url').value=u;$('url').select();$('note').textContent='請長按連結複製'}};
+const size=()=>{const w=cv.clientWidth||1,h=cv.clientHeight||1;ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+new ResizeObserver(size).observe(cv);
+const route=()=>{const k=decode(location.hash);if(k){$('from').value='';card=k;preview=false;unlocked=false;setMode('open')}else{read();setMode('make')}};
+addEventListener('hashchange',route);route();
+/* 太慢的手機自動降解析度 */
+let last=performance.now(),slow=0,low=false;
+const loop=t=>{const raw=(t-last)/1000;last=t;if(raw>.045&&raw<.5)slow++;else slow=Math.max(0,slow-2);if(slow>50&&!low){low=true;ren.setPixelRatio(1);ren.setSize(cv.clientWidth,cv.clientHeight,false);key.shadow.mapSize.set(512,512);key.shadow.map?.dispose();key.shadow.map=null}frame(Math.min(.05,raw));requestAnimationFrame(loop)};
+requestAnimationFrame(loop);
+window.__ok=true;$('load').remove();
+</script>
+<script>
+/* 不支援 3D 或載入失敗時，改開平面版跨年賀卡，內容不變 */
+function flat(){if(!window.__ok)location.replace('newyear.html'+location.hash)}
+addEventListener('error',flat);addEventListener('unhandledrejection',flat);setTimeout(flat,20000);
+</script>
+</body>
+</html>
