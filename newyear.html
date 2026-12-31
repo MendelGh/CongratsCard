@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>跨年倒數賀卡</title>
+<meta name="claude:search" content="An interactive e-card in Traditional Chinese: turn a clock to midnight, count down and launch fireworks over a city that spell out the new year, with a sunrise surprise at the end. The sender types names, picks a greeting and style, then copies a personal link or sends it by LINE. Illustrated on canvas, with a music box tune.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="邀你一起倒數跨年">
+<meta property="og:description" content="打開看看，動動手指會發生什麼事">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--bar:#12163f;--ink:#fff3e6;--gold:#ffd27a;--on:#43200c}
+[data-tint="1"]{--bar:#2a1150}[data-tint="2"]{--bar:#08303c}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--bar);color:var(--ink);font:16px/1.5 "LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,.btn{font:inherit;min-height:46px;border-radius:10px;border:0}
+button,.btn{cursor:pointer;padding:0 14px;color:var(--ink);background:#ffffff24;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.main,[aria-pressed=true]{background:var(--gold);color:var(--on);font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body data-tint="0">
+<style>
+main{flex:1 0 340px;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;display:block}
+</style>
+<main>
+  <canvas id="cv" role="img" aria-label="跨年倒數賀卡"></canvas>
+</main>
+<style>
+footer{padding:12px 16px 16px}
+footer>*{width:min(100%,600px);margin-inline:auto}
+#hint{margin:0 auto 10px;text-align:center;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.row>*{flex:1 1 130px}
+form{display:grid;gap:10px}
+label{display:grid;gap:2px;font-size:15px}
+input,select{width:100%;padding:0 12px;font-size:17px;background:#fffaf0;color:#2b1a18;color-scheme:light}
+#line{background:#06c755;color:#04260f;font-weight:700}
+#note{margin:8px auto 0;min-height:24px;text-align:center;font-size:15px}
+#url{font-size:14px}
+#lockmsg{margin:0;min-height:46px;display:grid;place-items:center;font-size:15px;text-align:center}
+#more{display:flex;align-items:center;justify-content:center;gap:12px}
+#home{padding:9px 12px;color:var(--gold);font-size:15px}
+fieldset{border:0;margin:0;padding:0;display:flex;align-items:end;gap:6px}
+legend{font-size:15px;padding:0}
+fieldset label{flex:1 1 auto;height:46px;border-radius:10px;cursor:pointer;place-items:center;align-content:center;border:2px solid #ffffff52;white-space:nowrap}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+fieldset label:has(:checked){border:3px solid var(--gold);font-weight:700}
+fieldset label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
+</style>
+<footer>
+  <section id="open" hidden aria-label="收到的賀卡">
+    <p id="hint" aria-live="polite"></p>
+    <div class="row" id="locked" hidden>
+      <p id="lockmsg">看到最後，會出現更多選項</p>
+      <button id="help" hidden>幫我完成這一步</button>
+      <button id="back" hidden>回到編輯</button>
+    </div>
+    <div class="row" id="acts">
+      <button id="skip">直接看驚喜</button>
+      <button id="make" class="main">我也要做一張</button>
+    </div>
+  </section>
+  <form id="form">
+    <div class="row">
+      <label for="to">送給誰（可不填）<input id="to" maxlength="8" autocomplete="off" placeholder="例如：阿姨"></label>
+      <label for="from">你的名字<input id="from" maxlength="10" autocomplete="off" placeholder="讓對方知道是誰"></label>
+    </div>
+    <div class="row">
+      <label for="pick">祝福語<select id="pick">
+        <option>新年快樂</option><option>新的一年，平安順心</option><option>謝謝你陪我走過今年</option><option>明年也請多多指教</option><option value="">自己寫</option>
+      </select></label>
+      <fieldset><legend>夜色</legend>
+        <label for="c0" style="background:#3a3f86"><input type="radio" name="tint" id="c0" value="0" checked>金夜</label>
+        <label for="c1" style="background:#6b358f"><input type="radio" name="tint" id="c1" value="1">紫夜</label>
+        <label for="c2" style="background:#17707a"><input type="radio" name="tint" id="c2" value="2">青夜</label>
+      </fieldset>
+    </div>
+    <label for="own" id="ownbox" hidden>你想說的話（16 字內）<input id="own" maxlength="16" autocomplete="off"></label>
+    <div class="row">
+      <a id="line" class="btn" target="_blank" rel="noopener" href="https://line.me/">用 LINE 傳送</a>
+      <button type="button" id="copy" class="main">複製連結</button>
+      <button type="button" id="see">預覽</button>
+    </div>
+    <input id="url" readonly hidden aria-label="賀卡連結">
+  </form>
+  <p id="note" role="status"></p>
+  <div id="more"><button id="music">播放音樂</button><a id="home" href="index.html">看其他賀卡</a></div>
+</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('cv'), c=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TAU=Math.PI*2, R=(a=1,b=0)=>b+Math.random()*(a-b), mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), ease=t=>1-Math.pow(1-clamp(t),3);
+const cut=(s,n)=>[...String(s??'').replace(/[\u0000-\u001f]/g,'').trim()].slice(0,n).join('');
+const FONT='"LXGW WenKai TC","PingFang TC","Microsoft JhengHei",sans-serif';
+/* LOCK：收件人看到祝福語之前，不顯示跳過、製作與回首頁 */
+const LOCK=true;
+let preview=false, seenAll=false;
+const gate=()=>{const k=LOCK&&mode==='open'&&!seenAll;$('acts').hidden=k;$('locked').hidden=!k;$('help').hidden=true;$('back').hidden=!preview;$('home').style.visibility=k?'hidden':''};
+const unlock=()=>{if(!seenAll){seenAll=true;gate()}};
+const NEED_TO=false, DEF='新年快樂';
+let scene, card={to:'',from:'',msg:DEF,tint:0}, mode='make', done=false, age=0, down=false;
+let stage=0, sAge=0, egg=false, eAge=0, timer=0;   // 第幾步、該步經過秒數、彩蛋
+let W=1,H=1,S=1,dpr=1,hw=200,vh=540,T=0;   // 原點在底部中央，y 往上為負
+const who=()=>card.to||(NEED_TO?'壽星':card.from||'名字');
+
+/* ---------- 連結：內容編成 #c-<hex>（收件人、寄件人、祝福語、樣式），不需要後端 ---------- */
+const encode=k=>'c-'+[...new TextEncoder().encode([k.to,k.from,k.msg,k.tint].join('\n'))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const decode=h=>{
+  const m=/^#?[cg]-((?:[0-9a-f]{2}){3,300})$/.exec(h);if(!m)return null;
+  try{let [t,f,g,k]=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(m[1].match(/../g),x=>parseInt(x,16))).split('\n');if(/^#?g/.test(h))[t,f]=[f,t];   // 舊版水晶球連結寄件人在前
+    return{to:cut(t,10)||(NEED_TO?'你':''),from:cut(f,10)||'朋友',msg:cut(g,16)||DEF,tint:[0,1,2].includes(+k)?+k:0}}catch{return null}
+};
+const link=()=>location.href.split(/[?#]/)[0]+'#'+encode(card);
+
+/* ---------- 繪圖工具 ---------- */
+const grad=(y0,y1,...cs)=>{const g=c.createLinearGradient(0,y0,0,y1);cs.forEach((k,i)=>g.addColorStop(i/(cs.length-1),k));return g};
+const rect=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
+const round=(x,y,w,h,q,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,q);c.fill()};
+const oval=(x,y,rx,ry,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill()};
+const poly=(f,...p)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y])=>c.lineTo(x,y));c.closePath();c.fill()};
+const glow=(x,y,r,rgb,a)=>{if(a<=0)return;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
+const text=(s,x,y,size,col,max=370)=>{c.textAlign='center';c.textBaseline='middle';c.font=`700 ${size}px ${FONT}`;const w=c.measureText(s).width;if(w>max)c.font=`700 ${size*max/w}px ${FONT}`;c.fillStyle=col;c.fillText(s,x,y)};
+const stars=Array.from({length:90},()=>({x:R(1,-1),y:R(),r:R(1.3,.4),p:R(TAU)}));
+const sky=a=>{stars.forEach(s=>{c.globalAlpha=a*(still?.8:.55+.45*Math.sin(T*1.5+s.p));oval(s.x*hw,-vh+s.y*vh*.55,s.r,s.r,'#fff')});c.globalAlpha=1};
+const hills=(base,amp,len,off,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(-hw,0);for(let x=-hw;x<=hw+8;x+=8)c.lineTo(x,base-amp*(Math.sin(x/len+off)+.5*Math.sin(x/len*2.3+off*3)));c.lineTo(hw+8,0);c.fill()};
+const title=(col,sub)=>{
+  const t=mode==='make'?1:done?clamp((age-.4)/1):0,y=-vh+38;
+  if(t<1){c.globalAlpha=1-t;text(`${card.from} 邀你一起倒數跨年`,0,y+6,28,col)}
+  c.globalAlpha=t;text(card.msg,0,y+2,44,col);text(`${card.from||'你的名字'} 祝福你`,0,y+42,20,sub);c.globalAlpha=1;
+};
+/* 彩紙 */
+let bits=[];const PAPER=['#ff6b6b','#ffd93d','#4ecdc4','#ffffff','#ff9f43','#5b8def'];
+const burst=(x,y,n,up)=>{if(!still)for(let i=0;i<n;i++)bits.push({x,y,vx:R(230,-230),vy:-R(up,up*.35),a:R(TAU),w:R(9,5),k:PAPER[i%6],t:0})};
+const paper=dt=>{bits=bits.filter(b=>{b.t+=dt;b.vy+=330*dt;b.vx*=Math.exp(-dt*1.2);b.vy=Math.min(b.vy,95);b.x+=(b.vx+Math.sin(T*4+b.a)*24)*dt;b.y+=b.vy*dt;b.a+=dt*4;return b.y<10});
+  for(const b of bits){c.save();c.translate(b.x,b.y);c.rotate(b.a);c.scale(1,Math.cos(b.t*6+b.a));rect(-b.w/2,-3,b.w,6,b.k);c.restore()}};
+const showHint=()=>{$('hint').textContent=`${stage+1}／${scene.hints.length}　${scene.hints[stage]}`};
+/* 流程：每一步完成呼叫 next()，最後一步完成顯示祝福語，之後 hatch() 觸發彩蛋 */
+const next=()=>{if(done)return;if(stage<scene.hints.length-1){stage++;sAge=0;showHint();$('help').hidden=true}else finish()};
+const finish=()=>{if(done)return;done=true;age=still?99:0;scene.win?.();$('hint').textContent=`${who()}，${card.msg}`;$('skip').textContent='再玩一次';clearTimeout(timer);timer=setTimeout(()=>{$('hint').textContent='小彩蛋：'+scene.after;unlock()},3500)};
+const hatch=()=>{if(egg)return;egg=true;unlock();eAge=still?9:0;clearTimeout(timer);$('hint').textContent=scene.egg;burst(-hw*.7,-90,34,480);burst(hw*.7,-90,34,480)};
+/* 彩蛋角色與愛心 */
+const R0=i=>Math.sin(i*12.99)*.9;
+const heart=(x,y,s,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(x,y+s);c.bezierCurveTo(x-s*1.7,y-s*.2,x-s*.8,y-s*1.3,x,y-s*.4);c.bezierCurveTo(x+s*.8,y-s*1.3,x+s*1.7,y-s*.2,x,y+s);c.fill()};
+const critter=(x,y,k,fur,pale,kind,hat)=>{c.save();c.translate(x,y);c.scale(k,k);
+  if(kind==='cat')for(const d of[-1,1]){poly(fur,[d*25,-4],[d*22,-34],[d*4,-20]);poly(pale,[d*20,-11],[d*19,-26],[d*9,-18])}else if(kind==='bunny')for(const d of[-1,1]){c.save();c.translate(d*17,-16);c.rotate(d*.3);oval(0,-19,8,24,fur);oval(0,-18,4,17,pale);c.restore()}else for(const d of[-1,1]){oval(d*19,-17,9,9,fur);oval(d*19,-17,5,5,pale)}
+  oval(0,0,28,23,fur);oval(0,8,12,8.5,pale);const b=!still&&T%3.4<.13;
+  for(const d of[-1,1]){if(b)rect(d*11-4,-2,8,2,'#2a1a20');else{oval(d*11,-2,4.6,5.2,'#fff');oval(d*11,-1.5,3.4,4.3,'#2a1a20');oval(d*11+1.2,-3,1.2,1.2,'#fff')}oval(d*19,7,4.5,3,'#ff8f8f90')}
+  oval(0,4.5,3,2.2,'#2a1a20');c.strokeStyle='#2a1a20';c.lineWidth=1.5;c.lineCap='round';c.beginPath();c.arc(-3.2,7.5,3.2,.2,2.7);c.moveTo(6.3,8.2);c.arc(3.2,7.5,3.2,.2,2.7);c.stroke();
+  if(hat!=='none'){poly('#e4405f',[-11,-20],[0,-48],[11,-20]);poly('#ffd23f',[-8,-28],[-5.5,-34.5],[7,-28.5],[8.6,-26]);oval(0,-48,4,4,'#fff')}
+  c.restore()};
+
+/* ---------- 跨年：撥時鐘 → 倒數 → 放煙火 → 祝福語 → 第一道曙光 ---------- */
+{
+const FL=[{s:['#0a1038','#23307a','#6a4f9c','#f08a72'],far:'#3a3f86',near:'#141a48',w:'#0f1538',k:['255,214,120','255,170,90','255,245,210','255,120,110']},{s:['#1c0a3d','#512a86','#a8509c','#ff9f8a'],far:'#5a3a8a',near:'#25124d',w:'#1b0d3b',k:['255,140,200','190,150,255','255,225,240','130,220,255']},{s:['#04222f','#0d5562','#2f8f86','#f2c98a'],far:'#1f6570',near:'#082f3c',w:'#06242f',k:['150,255,200','255,230,130','130,220,255','255,150,130']}];
+/* 下半年顯示明年，上半年顯示今年，所以明年還能再用 */
+const now=new Date(),YEAR=now.getFullYear()+(now.getMonth()>5?1:0), CY=-206, NUM=()=>-vh+168, INK='#4a1f3a';
+let min=-1.05,grab=false,n=5,pop=0,shots=0,fw=[],rk=[],dots=[],soon=0,sy=null;
+const dawn=()=>egg?ease(eAge/3.2):0;
+const far=Array.from({length:26},(_,i)=>({x:-520+i*41,w:36+(i*13)%18,h:150+(i*47)%80}));
+const near=Array.from({length:22},(_,i)=>({x:-530+i*49,w:42+(i*11)%12,h:88+(i*37)%72,i}));
+const crowd=Array.from({length:34},(_,i)=>({x:-520+i*31+(i*17)%13,y:-8-(i*7)%13,r:11+(i*5)%4,k:['255,120,140','255,220,120','130,220,255'][i%3],up:i%2===0}));
+/* 把數字取樣成光點 */
+const spell=()=>{const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true});o.width=340;o.height=120;g.font='900 124px "Arial Black",Arial,"Noto Sans TC",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(YEAR,170,64,330);const p=g.getImageData(0,0,340,120).data;dots=[];
+  for(let y=2;y<120;y+=6)for(let x=2;x<340;x+=6)if(p[(y*340+x)*4+3]>128)dots.push({x:x-170,y:y-60,p:R(TAU),d:Math.floor(x/85)*.22+R(.12),k:Math.floor(R(4))})};
+const boom=(x,y,r=R(88,58))=>{if(fw.length<10)fw.push({x,y,t:0,r,n:Math.round(R(26,18)),k:Math.floor(R(4))})};
+const launch=(x,y)=>{if(still){boom(x,y);return}rk.push({x:x*.4,y:-70,x0:x*.4,tx:x,ty:y,t:0})};
+const fire=()=>{shots++;if(shots===3)setTimeout(()=>{if(stage===2&&shots>=3)next()},still?0:1500)};
+const strike=()=>{min=0;grab=false;next()};
+const turnTo=(x,y)=>{const a=Math.atan2(x,-(y-CY));if(a>-1.9&&a<.7)min=Math.max(min,Math.min(a,0));if(min>-.08)strike()};
+scene={hints:['把分針撥到十二點','點五下，一起倒數','點夜空，發射三發煙火'],after:'手指往上滑，迎接第一道曙光',egg:'新年的第一道曙光，送給你',always:true,
+  reset(){min=-1.05;grab=false;n=5;pop=9;shots=0;fw=[];rk=[];soon=.8;sy=null;spell()},
+  skip(){min=0;n=0;shots=3},
+  auto(){if(stage===0)strike();else if(stage===1){n=0;next()}else if(shots<3)for(const x of[-90,90,0])if(shots<3){launch(x,-vh*.68);fire()}},
+  press(x,y){
+    if(stage===0){if(Math.hypot(x,y-CY)<92){grab=true;turnTo(x,y)}}
+    else if(stage===1){if(sAge<.35)return;pop=0;if(--n<=0){burst(0,CY-90,70,480);next()}}
+    else if(shots<3){launch(clamp(x,-hw+50,hw-50),clamp(y,-vh+110,-vh*.55));fire()}
+  },
+  move(x,y){if(done){if(sy!==null&&!egg&&sy-y>70)hatch()}else if(grab&&stage===0)turnTo(x,y)},
+  tap(x,y){sy=y;if(!egg)launch(clamp(x,-hw+40,hw-40),clamp(y,-vh+110,-vh*.55))},
+  win(){burst(-hw*.6,-70,50,520);burst(hw*.6,-70,50,520)},
+  step(dt){
+    if(!down){grab=false;sy=null}pop+=dt;
+    rk=rk.filter(r=>{r.t+=dt/.75;const e=1-(1-clamp(r.t))**2;r.x=mix(r.x0,r.tx,e);r.y=mix(-70,r.ty,e);if(r.t>=1){boom(r.tx,r.ty);return false}return true});
+    fw=fw.filter(f=>(f.t+=dt)<2);
+    if(done&&mode==='open'&&!still&&!egg&&(soon-=dt)<0){soon=R(1.3,.5);boom(R(hw*.9,-hw*.9),R(-vh*.5,-vh+90),R(60,34))}
+  },
+  draw(){
+    const F=FL[card.tint],d=dawn(),lit=mode==='make'||done||stage>0;
+    rect(-hw,-vh,hw*2,vh,grad(-vh,-90,...F.s));sky(1-d);
+    if(d>0){c.globalAlpha=d;rect(-hw,-vh,hw*2,vh,grad(-vh,-90,'#7fb6dc','#ffd0a8','#ffb27a'));c.globalAlpha=1;
+      const x=-Math.min(118,hw*.6),y=mix(-90,-272,d);glow(x,y,170,'255,240,180',.9*d);oval(x,y,38,38,'#ffd23f');for(const q of[-1,1]){oval(x+q*12,y-4,3,4,'#7a3b12');oval(x+q*21,y+7,5.5,3.5,'#ff8f5a')}c.strokeStyle='#7a3b12';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.arc(x,y+3,9,.35,Math.PI-.35);c.stroke();
+      c.strokeStyle=INK;c.lineWidth=2.4;for(let i=0;i<5;i++){const bx=mix(-hw-40,-hw*.2+i*46,d)+(still?0:Math.sin(T*.6+i)*5),by=-vh*.5-((i*37)%60)-6,f=still?4:4+Math.sin(T*6+i)*3;c.beginPath();c.moveTo(bx-10,by-f);c.quadraticCurveTo(bx-4,by-f-2,bx,by);c.quadraticCurveTo(bx+4,by-f-2,bx+10,by-f);c.stroke()}}
+    /* 煙火 */
+    for(const r of rk){const g=c.createLinearGradient(r.x,r.y,r.x,r.y+46);g.addColorStop(0,'#fff2c0');g.addColorStop(1,'#fff2c000');c.strokeStyle=g;c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(r.x,r.y);c.lineTo(r.x-(r.tx-r.x0)*.06,r.y+46);c.stroke();oval(r.x,r.y,3,3,'#fff')}
+    for(const f of fw){const e=1-(1-clamp(f.t/1.1))**3,a=(1-clamp((f.t-.6)/1.4))*(1-d),k=F.k[f.k],k2=F.k[(f.k+1)%4];if(a<=0)continue;glow(f.x,f.y,f.r*1.5,k,.45*a*(1-clamp(f.t*1.2)*.6));
+      for(let j=1;j<4;j++){c.fillStyle=`rgba(${j===2?k2:k},${a})`;for(let i=0;i<f.n;i++){const g=i/f.n*TAU+j*.17,q=f.r*e*j/3;c.beginPath();c.arc(f.x+Math.cos(g)*q,f.y+Math.sin(g)*q+f.t*f.t*11,2.7-j*.4,0,TAU);c.fill()}}}
+    /* 城市 */
+    const tone=(a,b)=>d>.5?b:a;
+    for(const b of far)if(b.x<hw&&b.x+b.w>-hw)rect(b.x,-b.h,b.w,b.h,tone(F.far,'#b9788f'));
+    for(const b of near){if(b.x>hw||b.x+b.w<-hw)continue;const h=b.h+30;rect(b.x,-h,b.w,h,tone(F.near,'#7a4568'));if(b.i%4===1)poly(tone(F.near,'#7a4568'),[b.x+8,-h],[b.x+b.w/2,-h-24],[b.x+b.w-8,-h]);
+      for(let y=0;y*17<h-70;y++)for(let x=0;x<3;x++){const on=(b.i*5+y*3+x*7)%5;if(lit?on>0:on>3)rect(b.x+7+x*12,-h+10+y*17,7,9,on%2?'#ffd98a':'#ffb870')}}
+    /* 鐘樓 */
+    const tw=tone('#2b2f6b','#8a4a66');glow(0,CY,150,'255,214,130',lit?.42*(1-d):.18);
+    poly('#e0a23c',[-6,-306],[0,-338],[6,-306]);poly('#8c3355',[-70,-268],[0,-314],[70,-268]);poly('#6d2443',[0,-314],[70,-268],[24,-268]);
+    rect(-62,-268,124,210,'#c98a6a');rect(34,-268,28,210,'#a96c55');rect(-70,-272,140,9,'#f0c79a');rect(-68,-140,136,8,'#f0c79a');
+    oval(0,CY,56,56,'#8c3355');oval(0,CY,50,50,lit?'#fff6da':'#e9dcc4');
+    for(let i=0;i<12;i++){const a=i*TAU/12;c.save();c.translate(0,CY);c.rotate(a);rect(-1.5,-46,3,i%3?5:10,i?'#4a1f3a':'#e4405f');c.restore()}
+    const hand=(a,l,w,k)=>{c.save();c.translate(0,CY);c.rotate(a);round(-w/2,-l,w,l+7,w/2,k);c.restore()};
+    hand(min/12,25,6,INK);hand(min,40,4.5,grab||(!done&&!stage)?'#e4405f':INK);oval(0,CY,4.5,4.5,INK);
+    round(-56,-126,112,32,5,'#241a3a');text(who(),0,-109,21,lit?'#ffe08a':'#8d7f9c',100);
+    round(-15,-88,30,34,[15,15,0,0],'#5a2a2f');
+    /* 廣場與人群 */
+    rect(-hw,-58,hw*2,58,tone(F.w,'#5a3350'));for(const p of crowd){if(Math.abs(p.x)>hw+20)continue;const b=still||stage<1&&!done?0:Math.abs(Math.sin(T*4+p.x))*5,y=p.y-18-b,k=tone('#05071c','#3a1f38');oval(p.x,y,p.r,p.r,k);round(p.x-p.r*1.25,y+p.r*.7,p.r*2.5,50,[12,12,0,0],k);
+      if(p.up){c.strokeStyle=k;c.lineWidth=5;c.lineCap='round';const ax=p.x+p.r*1.5,ay=y-14;c.beginPath();c.moveTo(p.x+p.r,y+p.r+4);c.lineTo(ax,ay);c.stroke();if(lit){glow(ax+2,ay-9,17,p.k,.7);c.strokeStyle=`rgb(${p.k})`;c.lineWidth=3.5;c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+4,ay-17);c.stroke()}}}
+    /* 每一步的提示 */
+    if(!done&&stage===0){c.strokeStyle='#ffe9a8';c.lineWidth=5;c.lineCap='round';c.beginPath();c.arc(0,CY,68,-Math.PI/2+min,-Math.PI/2-.12);c.stroke();poly('#ffe9a8',[-9,CY-77],[-9,CY-59],[5,CY-68]);
+      const w=still?.5:(T*.8)%1,tx=Math.sin(min)*42,ty=CY-Math.cos(min)*42;if(!grab){c.globalAlpha=1-w;c.lineWidth=2.5;c.strokeStyle='#e4405f';c.beginPath();c.arc(tx,ty,9+w*15,0,TAU);c.stroke();c.globalAlpha=1}
+      const left=new Date(YEAR,0,1)-Date.now();if(left>0){const m=Math.floor(left/6e4),D=Math.floor(m/1440),h=Math.floor(m/60)%24;text(`離 ${YEAR} 還有 ${D?D+' 天 ':''}${h} 小時 ${m%60} 分`,0,-vh+86,19,'#ffe3c4')}}
+    if(!done&&stage===1&&n>0){const q=still?1:ease(pop/.3);c.save();c.translate(0,NUM()-8);c.scale(mix(1.7,1,q),mix(1.7,1,q));c.globalAlpha=mix(.2,1,q);glow(0,0,110,F.k[n%4],.4);text(String(n),0,4,128,'#fff6da');c.restore();c.globalAlpha=1}
+    if(!done&&stage===2)for(let i=0;i<3;i++){oval((i-1)*26,-vh+90,7,7,i<shots?'#ffd76a':'#ffffff40')}
+    /* 年份光點 */
+    if(done){const cy=NUM();if(d<.5)glow(0,cy,190,F.k[0],.28*(1-d));for(const p of dots){const q=ease((age-p.d)/.9);if(q<=0)continue;const s=still?1:.75+.35*Math.sin(T*4+p.p);c.fillStyle=d>.5?(p.k%2?'#d2334f':'#e8622c'):`rgb(${F.k[p.k]})`;c.beginPath();c.arc(p.x*q,cy+p.y*q,2.7*s,0,TAU);c.fill()}}
+    title(d>.5?INK:'#fff1cf',d>.5?INK:'#fff1cf');
+  }};
+}
+
+/* ---------- 音樂盒：驪歌旋律（公有領域） ---------- */
+let ac=null,again=0;
+const TUNE=[[60,1],[65,1.5],[65,0.5],[65,1],[69,1],[67,1.5],[65,0.5],[67,1],[69,1],[65,1.5],[65,0.5],[69,1],[72,1],[74,3],[74,1],[72,1.5],[69,0.5],[69,1],[65,1],[67,1.5],[65,0.5],[67,1],[69,1],[65,1.5],[62,0.5],[62,1],[60,1],[65,3]];
+const bell=(n,t,v)=>{for(const [m,g] of[[1,1],[3.01,.22]]){const o=ac.createOscillator(),a=ac.createGain();o.frequency.value=440*2**((n-69)/12)*m;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v*g,t+.006);a.gain.exponentialRampToValueAtTime(.0001,t+1.5);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+1.6)}};
+const play=()=>{let t=ac.currentTime+.1;TUNE.forEach(([n,d])=>{bell(n+12,t,.13);t+=d*0.5});again=setTimeout(play,(t-ac.currentTime+1.2)*1000)};
+$('music').onclick=()=>{
+  if(ac){clearTimeout(again);ac.close();ac=null}else{try{ac=new(window.AudioContext||webkitAudioContext)();ac.resume();play()}catch{ac=null;$('note').textContent='這個瀏覽器無法播放音樂'}}
+  $('music').textContent=ac?'停止音樂':'播放音樂';
+};
+
+/* ---------- 製作與收件兩種模式 ---------- */
+const setMode=m=>{
+  mode=m;$('open').hidden=m!=='open';$('form').hidden=m!=='make';$('note').textContent='';document.body.dataset.tint=card.tint;
+  done=false;age=0;down=false;bits=[];stage=0;sAge=0;egg=false;eAge=0;clearTimeout(timer);scene.reset();
+  if(m==='open'){$('skip').textContent='直接看驚喜';showHint();gate()}else{gate();scene.skip();stage=scene.hints.length-1;done=true;age=99}
+};
+const fonts=()=>document.fonts?.load('700 40px "LXGW WenKai TC"',who()+who().toUpperCase()+card.from+card.msg+'邀你一起倒數跨年祝福你的名字壽星').then(()=>scene.fonts?.()).catch(()=>{});
+const read=()=>{
+  const own=$('pick').value==='';$('ownbox').hidden=!own;
+  card={to:cut($('to').value,8),from:cut($('from').value,10),msg:own?cut($('own').value,16)||DEF:$('pick').value,tint:+document.querySelector('[name=tint]:checked').value};
+  document.body.dataset.tint=card.tint;
+  $('url').hidden=true;$('note').textContent='';
+  $('line').href='https://line.me/R/share?text='+encodeURIComponent(`${card.to?card.to+'，':''}${card.from}邀你一起倒數跨年\n${link()}`);fonts();
+};
+const named=()=>{const i=NEED_TO&&!card.to?'to':!card.from?'from':'';if(!i)return true;$('note').textContent=i==='to'?'先填壽星的名字':'填上你的名字，對方才知道是誰送的';$(i).focus();return false};
+$('form').addEventListener('input',read);$('form').addEventListener('submit',x=>x.preventDefault());
+$('line').addEventListener('click',x=>{if(!named())x.preventDefault()});
+$('copy').onclick=async()=>{if(!named())return;const u=link();try{await navigator.clipboard.writeText(u);$('note').textContent='已複製，貼給朋友就可以了'}catch{$('url').hidden=false;$('url').value=u;$('url').select();$('note').textContent='無法自動複製，請長按上面的連結複製'}};
+$('see').onclick=()=>{if(named()){preview=true;seenAll=false;setMode('open')}};
+$('back').onclick=()=>{read();setMode('make')};
+$('help').onclick=()=>scene.auto?.();
+$('make').onclick=()=>{read();setMode('make')};
+$('skip').onclick=()=>{if(done)setMode('open');else{scene.skip();stage=scene.hints.length-1;sAge=9;finish()}};
+
+const at=q=>{const b=cv.getBoundingClientRect();return[(q.clientX-b.left-W/2)/S,(q.clientY-b.top-H)/S]};
+cv.addEventListener('pointerdown',q=>{down=true;try{cv.setPointerCapture(q.pointerId)}catch{}if(!done)scene.press(...at(q));else if(mode==='open')scene.tap(...at(q))});
+cv.addEventListener('pointermove',q=>{if(down&&(!done||scene.always))scene.move(...at(q))});
+for(const k of['pointerup','pointercancel'])cv.addEventListener(k,()=>down=false);
+cv.addEventListener('contextmenu',q=>q.preventDefault());
+
+const size=()=>{W=cv.clientWidth||1;H=cv.clientHeight||1;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/400,H/540);hw=W/2/S;vh=H/S;scene?.resize?.()};
+let last=0;
+const loop=now=>{const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!still)T+=dt;sAge+=dt;if(LOCK&&mode==='open'&&!done&&!seenAll&&sAge>20&&$('help').hidden)$('help').hidden=false;if(done)age+=dt;if(egg)eAge+=dt;scene.step(dt);c.setTransform(S*dpr,0,0,S*dpr,cv.width/2,cv.height);scene.draw();paper(dt);requestAnimationFrame(loop)};
+const route=()=>{const k=decode(location.hash);if(k){card=k;preview=false;seenAll=false;fonts();setMode('open')}else{read();setMode('make')}};
+addEventListener('hashchange',route);
+const start=d=>{
+  if(d?.f){for(const i of['to','from','own','pick'])$(i).value=d.f[i]??'';$('c'+(d.f.tint||0)).checked=true}
+  route();if(d?.mode==='make'){read();setMode('make')}
+  const ro=new ResizeObserver(size);ro.observe(cv);size();requestAnimationFrame(loop);
+};
+window.claude?.hot?.snapshot?.(()=>({mode,f:{tint:card.tint,to:$('to').value,from:$('from').value,own:$('own').value,pick:$('pick').value}}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
